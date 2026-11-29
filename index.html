@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.wiseoldman.net; base-uri 'none'; form-action 'none'">
+<title>Soulreaper Dry Tracker</title>
+<meta name="description" content="How dry are you on the Soulreaper axe? Pull your Desert Treasure II boss KC from Wise Old Man and see your odds, time left and luck percentile.">
+<meta name="theme-color" content="#15130f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Soulreaper Dry Tracker">
+<meta property="og:description" content="OSRS Soulreaper axe odds from your DT2 boss KC: dry chance, pieces expected, hours left and luck percentile.">
+<meta property="og:url" content="https://revolt-devs.github.io/sra-dry-tracker/">
+<meta property="og:image" content="https://revolt-devs.github.io/sra-dry-tracker/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Soulreaper Dry Tracker: OSRS Soulreaper axe odds, hours left and luck percentile.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://revolt-devs.github.io/sra-dry-tracker/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315130f'/%3E%3Cpath d='M18 10l30 8 4 26-30-6z' fill='%23e0453f'/%3E%3Crect x='24' y='34' width='7' height='24' rx='2' fill='%23ece6da'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f1ec,#15130f);--card:light-dark(#ffffff,#201d18);--ink:light-dark(#1c1915,#ece6da);
+  --mute:light-dark(#6b645a,#a39a8b);--line:light-dark(#ddd6cb,#3a342b);--red:light-dark(#a3161c,#e0453f);
+  --gold:light-dark(#8a6a12,#e2bd52);--goldbg:light-dark(#fbf3dc,#2b2414);--ok:light-dark(#1f7a4d,#4cc08a);
+  --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--grid:light-dark(#ece7df,#2e2922)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--red)}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,42px)/1.05 Cinzel,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input[type=text],input[type=number]{font:16px Inter,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--red)}
+button:disabled{opacity:.5;cursor:wait}
+button:disabled.cool{cursor:not-allowed}
+#upd{font-variant-numeric:tabular-nums}
+#status{--tone:var(--mute);flex-basis:100%;display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 8px;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:8px;background:var(--bg);overflow-wrap:anywhere}
+#status::before{content:"i";grid-row:1;font-weight:700;color:var(--tone);text-align:center}
+#status b{color:var(--ink)}#status span{grid-column:2;color:var(--mute)}#status span:empty{display:none}
+#status.ok{--tone:var(--ok)}#status.ok::before{content:"✓"}
+#status.warn{--tone:var(--gold)}#status.warn::before{content:"!"}
+#status.err{--tone:var(--red)}#status.err::before{content:"✕"}
+#status.busy::before{content:"";width:14px;height:14px;margin:4px 3px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%}
+#fresh,#wait{flex-basis:100%;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#wait:empty{display:none}
+.saved{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:14px;color:var(--mute)}
+.link{background:none;border:0;padding:0;min-height:0;color:var(--red);font:600 14px Inter,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin:22px 0}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center}
+.slot svg{width:56px;height:56px;display:block;margin:0 auto 8px}
+.slot b{display:block;font-size:14px}.slot span{display:block;font-size:13px;color:var(--mute)}
+.slot.got{border-color:var(--gold);background:var(--goldbg)}.slot.got b{color:var(--ink)}
+.slot .gem{fill:var(--line)}.slot.got .gem{fill:var(--gold)}
+.slot .luck{color:var(--gold);font-weight:700;font-size:14px}
+.big{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;justify-content:center}
+.big.lucky{border-color:var(--gold);background:var(--goldbg)}
+.big .n{font:700 clamp(40px,7vw,64px)/1 Cinzel,Georgia,serif;color:var(--red)}
+.big.lucky .n{color:var(--gold)}
+.big p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.big .h{margin-top:14px;font-size:15px;color:var(--ink)}
+.h2{font:700 22px/1.2 Cinzel,Georgia,serif;margin:0 0 4px}
+.dist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.d{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.d.me{border:2px solid var(--red)}
+.d b{font-size:14px}.d .v{font:700 26px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.d small{color:var(--mute);font-size:13px}
+.d .m{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.d .m i{display:block;height:100%;background:var(--red)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:22px}
+.chead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:var(--ink);border:0;border-radius:0;min-height:40px;font-weight:600}
+.seg button.on{background:var(--red);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 4px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:12px Inter,sans-serif;fill:var(--mute)}
+.fig .lbl{font-size:13px;font-weight:600;fill:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:170px;z-index:2}
+.tip b{display:block;margin-bottom:2px}.tip .r{display:flex;gap:8px;align-items:center;justify-content:space-between}.tip .r i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.empty{fill:var(--mute);font-size:14px}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td input[type=number]{width:90px;min-height:38px;padding:6px 8px;text-align:right}
+td input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);vertical-align:middle}
+.at{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:12px}
+.at input[type=number]{width:80px;min-height:32px;padding:3px 6px;font-size:14px}
+tr.got td{background:var(--goldbg)}
+.gold{color:var(--gold);font-weight:700}
+td.wrap{white-space:normal;text-align:left;min-width:200px}
+tr.sep td{background:var(--bg);font-size:13px;color:var(--mute);text-align:left}
+.dry{color:var(--red);font-weight:700}
+small.m{color:var(--mute);font-size:12px}
+/* info tooltips */
+.info{display:inline-grid;place-items:center;width:18px;height:18px;min-height:0;padding:0;margin-left:5px;border-radius:50%;border:1px solid var(--mute);background:transparent;color:var(--mute);font:700 11px/1 Inter,sans-serif;vertical-align:1px;cursor:help;position:relative}
+.info::before{content:"";position:absolute;inset:-13px}
+.info:hover,.info[aria-expanded=true]{border-color:var(--red);color:var(--red)}
+#pop{position:fixed;z-index:50;max-width:min(320px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:normal;text-align:left}
+#pop code{white-space:nowrap;font-size:12.5px;background:color-mix(in srgb,var(--bg) 15%,transparent);padding:0 3px;border-radius:3px}
+.foot{font-size:13px;color:var(--mute);margin-top:14px}
+footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.slots,.dist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:no-preference){.slot{transition:border-color .4s,background .4s}#status.busy::before{animation:spin .9s linear infinite}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Soulreaper axe dry tracker</h1>
+  <p class="sub">Pull boss KC from Wise Old Man, tick off pieces as they drop, and see how dry (or lucky) you are and how long is likely left.</p>
+
+  <noscript><p class="sub"><b>This tracker needs JavaScript. Turn it on and reload the page.</b></p></noscript>
+  <form class="bar" id="f">
+    <label style="flex:1 1 200px">RSN<input type="text" id="rsn" list="plist" autocomplete="off" spellcheck="false" maxlength="12"><datalist id="plist"></datalist></label>
+    <button type="submit" id="load">Load from WOM</button>
+    <button type="button" class="alt" id="upd">Update hiscores &amp; load</button>
+    <button type="button" class="alt" id="png">Export PNG</button>
+    <div class="saved"><span id="saved"></span><span><button type="button" class="link" id="bak">Back up data</button> · <label class="link" style="display:inline;font-size:14px">Restore backup<input type="file" id="res" accept="application/json,.json" hidden></label></span></div>
+    <div id="status" role="status"><b id="stT">Enter your RSN, or type KCs into the table by hand.</b><span id="stD"></span></div>
+    <div id="fresh"></div>
+    <div id="wait"></div>
+  </form>
+
+  <div class="hero">
+    <div class="slots" id="slots"></div>
+    <div class="big" id="big">
+      <div class="n" id="bigN">–</div>
+      <p><span id="bigP"></span><button type="button" class="info" data-tip="headline" aria-label="How this is calculated">?</button></p>
+      <div class="h" id="bigH"></div>
+    </div>
+  </div>
+
+  <h2 class="h2">Where your KC should have you<button type="button" class="info" data-tip="dist" aria-label="How this is calculated">?</button></h2>
+  <p class="sub" style="margin-bottom:12px">Chance a player at your exact KCs would have each number of pieces. Your current count is outlined.</p>
+  <div class="dist" id="dist"></div>
+
+  <div class="chart">
+    <div class="chead">
+      <h2 class="h2">KC over time vs drop rate<button type="button" class="info" data-tip="chart" aria-label="About this chart">?</button></h2>
+      <div class="seg" role="group" aria-label="Chart measure">
+        <button type="button" class="on" data-mode="mult" aria-pressed="true">KC ÷ rate</button>
+        <button type="button" data-mode="dry" aria-pressed="false">Chance still dry</button>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="fig"><svg id="svg" role="img" aria-label="Boss KC history relative to drop rate"></svg><div class="tip" id="tip" hidden></div></div>
+    <p class="foot" style="margin:8px 0 0"><b id="histFresh"></b> History loads with "Load from WOM". It only covers the time since Wise Old Man started tracking the player.</p>
+  </div>
+
+  <div class="tbl">
+    <table>
+      <thead><tr>
+        <th>Grind</th>
+        <th>Have<button type="button" class="info" data-tip="have" aria-label="About Have">?</button></th>
+        <th>KC</th>
+        <th>Rate<button type="button" class="info" data-tip="rate" aria-label="About Rate">?</button></th>
+        <th>KC ÷ rate<button type="button" class="info" data-tip="mult" aria-label="About KC divided by rate">?</button></th>
+        <th>Chance of 0 / luck<button type="button" class="info" data-tip="dry" aria-label="About chance of 0 and luck">?</button></th>
+        <th>Kills/hr<button type="button" class="info" data-tip="kph" aria-label="About kills per hour">?</button></th>
+        <th>Median left<button type="button" class="info" data-tip="med" aria-label="About median left">?</button></th>
+        <th>Avg left<button type="button" class="info" data-tip="avg" aria-label="About average left">?</button></th>
+        <th>90% left<button type="button" class="info" data-tip="p90" aria-label="About 90% left">?</button></th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  <p class="foot">Hiscores lump normal and awakened kills together, so all math uses base drop rates. Pieces, drop KCs and history are saved per player in this browser; kills/hr and team size are shared. Use Back up data to keep a copy as a file.</p>
+
+  <footer>
+    <span>Drop rates from the <a href="https://oldschool.runescape.wiki/w/Soulreaper_axe">OSRS Wiki</a>. KC from <a href="https://wiseoldman.net">Wise Old Man</a> and the OSRS hiscores.</span>
+    <span>Fan-made; not affiliated with Jagex or Wise Old Man. Your data stays in this browser. The page contacts Wise Old Man when you load or update a player, and Google Fonts for its fonts. <a href="https://github.com/revolt-devs/sra-dry-tracker">Source on GitHub</a></span>
+  </footer>
+</div>
+<div id="pop" role="tooltip" hidden></div>
+
+<script>
+{
+// ---------- data ----------
+const BOSSES=[
+  {id:'duke',name:'Duke Sucellus',piece:'Eye of the Duke',womKeys:['duke_sucellus'],rate:720,kph:28},
+  {id:'levi',name:'The Leviathan',piece:"Leviathan's lure",womKeys:['the_leviathan'],rate:768,kph:24},
+  {id:'vard',name:'Vardorvis',piece:"Executioner's axe head",womKeys:['vardorvis'],rate:1088,kph:32},
+  {id:'whis',name:'The Whisperer',piece:"Siren's staff",womKeys:['the_whisperer'],rate:512,kph:20}
+];
+const SCY={id:'scy',name:'Scythe (ToB)',piece:'Scythe of vitur',womKeys:['theatre_of_blood','theatre_of_blood_hard_mode'],kph:3,team:4};
+const ALL=[...BOSSES,SCY];
+const COL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
+const SHORT=['Duke','Leviathan','Vardorvis','Whisperer'];
+const SIMS=200000;
+
+const TIPS={
+  headline:"<b>While pieces are missing:</b> multiply each missing piece's chance of 0. “1 in N” means about one player in N with your KCs would be this dry on every missing piece.<br><br><b>Once all four are ticked:</b> your luck percentile for the whole axe. See the Full axe row's tooltip for how it's calculated.",
+  dist:"Each boss rolls independently. For each one, the chance a player has the piece at your KC is <code>1 − (1 − 1/rate)^KC</code>. Combining all four gives the chance of having exactly 0, 1, 2, 3 or 4 pieces. “At least” adds up that tile and every tile to its right.",
+  chart:"KC comes from Wise Old Man's snapshots of the hiscores.<br><b>KC ÷ rate:</b> how many drop rates' worth of kills you'd done by each date.<br><b>Chance still dry:</b> the share of players with no drop at that KC. Lines turn dashed once you tick the piece.",
+  have:"Tick a piece when it drops. It then leaves the dry odds and shows your luck percentile instead.<br><br><b>at KC</b> is the KC when it dropped. It's filled with your current KC when you tick the box, so correct it if you kept killing after the drop.",
+  rate:"The chance on each kill that this boss drops its own axe piece (each boss drops only its own piece). These are the OSRS Wiki base rates. Awakened kills have better rates, but the hiscores don't separate them.<br><br><b>Scythe:</b> about 1/172.9 per deathless raid for the team (1/9.1 unique × 1/19 scythe). Each purple goes to one teammate, so your share is about 1/(172.9 × team size). Deaths lower it.",
+  mult:"Your KC divided by the drop rate. At 1×, about 63% of players have the piece and 37% are still dry. At 2×, about 86% have it.",
+  dry:"<b>Chance of 0:</b> how likely a player is to still have no drop after this many kills: <code>(1 − 1/rate)^KC</code>. Red when it's under 20%.<br><br><b>Luck (gold):</b> once you tick a piece, this shows your luck percentile: the share of players who'd need more kills than your drop KC, <code>(1 − 1/rate)^drop KC</code>. 50th is average and higher is luckier. For a single boss, time is just KC ÷ kills/hr, so ranking by kills or by hours gives the same percentile.",
+  kph:"Kills (or raids) per hour, used to turn kills into hours. Defaults are the OSRS Wiki money-making figures, which assume strong gear. Set your own for better estimates. They also set the weighting for the full-axe luck percentile.",
+  med:"Kills (and hours) by which half of players would get the piece, counted from now. Drops have no memory, so past KC doesn't bring the piece closer: <code>ln 0.5 ÷ ln(1 − 1/rate)</code>, or about 0.69 × rate.",
+  avg:"The average number of kills still needed, counted from now. It always equals the drop rate, however dry you already are.",
+  p90:"Kills by which 90% of players would have the piece, counted from now. This is a realistic unlucky case: <code>ln 0.1 ÷ ln(1 − 1/rate)</code>, or about 2.3 × rate.",
+  axe:"<b>While pieces are missing:</b> the chance column multiplies the missing pieces' chances. The hours columns add up the remaining pieces' hours, since you grind them one after another.<br><br><b>When complete:</b> your total time is the sum of drop KC ÷ kills/hr for each boss. It's compared against "+SIMS.toLocaleString()+" simulated players with the same kills/hr who each grind all four pieces. The percentile is the share of those players who took longer than you."
+};
+
+// ---------- state ----------
+const KEY='srdry.v1';
+let st={rsn:'',rows:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')st=s}catch(e){}
+st.rows=st.rows||{};
+for(const b of ALL)st.rows[b.id]=Object.assign({kc:0,have:false,kph:b.kph,at:0},st.rows[b.id]||{});
+st.rows.scy.team=st.rows.scy.team||SCY.team;
+const ukey=n=>String(n||'').toLowerCase().replace(/[\s_-]+/g,' ').trim();
+// Saved data and backups can be damaged or edited, so only keep values the page can use.
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const cleanHist=h=>Object.fromEntries(BOSSES.filter(b=>isObj(h)&&Array.isArray(h[b.id])).map(b=>
+  [b.id,h[b.id].filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]))]));
+function cleanUsers(users){
+  const out=Object.create(null); // no built-in properties, so an RSN like "constructor" is safe
+  for(const u of Object.values(isObj(users)?users:{})){
+    if(!isObj(u)||typeof u.name!=='string'||!ukey(u.name)||!isObj(u.kc))continue;
+    const num=f=>Object.fromEntries(ALL.map(b=>[b.id,Math.max(0,Number(isObj(u[f])?u[f][b.id]:0)||0)]));
+    out[ukey(u.name)]={name:u.name,kc:num('kc'),have:Object.fromEntries(ALL.map(b=>[b.id,isObj(u.have)&&!!u.have[b.id]])),
+      at:num('at'),hist:cleanHist(u.hist),updated:+u.updated||0};
+  }
+  return out;
+}
+st.hist=cleanHist(st.hist);st.mode=st.mode==='dry'?'dry':'mult';st.users=cleanUsers(st.users);
+function stash(){const k=ukey(st.rsn);if(!k)return;
+  const pick=f=>Object.fromEntries(ALL.map(b=>[b.id,st.rows[b.id][f]]));
+  st.users[k]={name:st.rsn,kc:pick('kc'),have:pick('have'),at:pick('at'),hist:st.hist,updated:Date.now()}}
+function activate(name){
+  if(ukey(name)===ukey(st.rsn)){st.rsn=name;return}
+  if(!ukey(st.rsn)&&!st.users[ukey(name)]){st.rsn=name;return} // first name adopts what's already entered
+  stash();st.rsn=name;const u=st.users[ukey(name)];
+  for(const b of ALL){const r=st.rows[b.id];r.kc=u?(+u.kc[b.id]||0):0;r.have=u?!!u.have[b.id]:false;r.at=u&&u.at?(+u.at[b.id]||0):0}
+  st.hist=u?(u.hist||{}):{};
+}
+const save=()=>{stash();try{localStorage.setItem(KEY,JSON.stringify(st));return true}catch(e){return false}};
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtPct=p=>p>=0.1?(p*100).toFixed(1)+'%':p>=0.001?(p*100).toFixed(2)+'%':(p*100).toFixed(3)+'%';
+const fmtN=n=>Math.round(n).toLocaleString();
+const fmtH=h=>h<10?h.toFixed(1)+' h':Math.round(h).toLocaleString()+' h';
+const ord=p=>{const n=Math.floor(p*100);if(n<1)return '<1st';const s=(n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');return n+s};
+const rateOf=b=>b.id==='scy'?172.9*Math.max(1,+st.rows.scy.team||1):b.rate;
+// say() sets the status box. status() is for everything except loads, and never hides a load in progress.
+let busy='',busyTitle='';
+const say=(kind,title,detail='')=>{$('status').className=kind;$('stT').textContent=title;$('stD').textContent=detail};
+const progress=(title,detail)=>{busyTitle=title;say('busy',title,detail)};
+const status=(m,err)=>busy?say('busy',busyTitle,m):say(err?'err':'info',m);
+
+function calc(b){
+  const r=st.rows[b.id],rate=rateOf(b),q=Math.log(1-1/rate),kph=Math.max(0.01,+r.kph||0.01);
+  const kc=Math.max(0,+r.kc||0),at=Math.max(1,+r.at||kc||1);
+  return {rate,kc,at,kph,q,mult:kc/rate,dry:Math.exp(kc*q),luck:Math.exp(at*q),
+    med:Math.log(.5)/q,avg:rate,p90:Math.log(.1)/q};
+}
+// full-axe luck: share of simulated grinds (same kills/hr) that took longer than the player's actual hours
+const simCache=new Map();
+function axeLuck(){
+  const cs=BOSSES.map(calc),tUser=cs.reduce((a,c)=>a+c.at/c.kph,0),exp=cs.reduce((a,c)=>a+c.rate/c.kph,0);
+  const key=cs.map(c=>c.rate+':'+c.kph).join('|')+'#'+tUser.toFixed(4);
+  if(!simCache.has(key)){
+    let seed=0x9e3779b9;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
+    let longer=0;
+    for(let s=0;s<SIMS;s++){let T=0;for(const c of cs){T+=(Math.floor(Math.log(1-rnd())/c.q)+1)/c.kph}if(T>tUser)longer++}
+    simCache.set(key,longer/SIMS);
+  }
+  return {luck:simCache.get(key),tUser,exp};
+}
+function pieceDist(){let dp=[1,0,0,0,0];
+  for(const b of BOSSES){const p=1-calc(b).dry,n=[0,0,0,0,0];for(let k=0;k<5;k++){n[k]+=dp[k]*(1-p);if(k<4)n[k+1]+=dp[k]*p}dp=n}
+  return dp}
+const info=(k,l)=>`<button type="button" class="info" data-tip="${k}" aria-label="${esc(l||'How this is calculated')}">?</button>`;
+
+function relic(i){
+  const shapes=[
+    '<circle cx="28" cy="28" r="14" class="gem"/><circle cx="28" cy="28" r="6" fill="var(--bg)"/>',
+    '<path d="M14 10 C30 14 42 26 44 46 L36 44 C34 30 26 20 12 18Z" class="gem"/><circle cx="44" cy="46" r="4" class="gem"/>',
+    '<path d="M18 8 L40 14 L44 34 L22 30Z" class="gem"/><rect x="24" y="30" width="5" height="20" class="gem"/>',
+    '<rect x="25" y="10" width="6" height="38" class="gem"/><circle cx="28" cy="12" r="8" class="gem"/>'];
+  return `<svg viewBox="0 0 56 56" aria-hidden="true">${shapes[i]}</svg>`;
+}
+
+// ---------- render ----------
+function render(){
+  $('slots').innerHTML=BOSSES.map((b,i)=>{const r=st.rows[b.id],c=calc(b);
+    return `<div class="slot ${r.have?'got':''}">${relic(i)}<b>${esc(b.piece)}</b>${r.have
+      ?`<span class="luck">${ord(c.luck)} pct luck</span><span>at ${esc(fmtN(c.at))} KC</span>`
+      :`<span>${esc(fmtN(r.kc))} KC · dry</span>`}</div>`}).join('');
+
+  const row=(b,isScy)=>{const r=st.rows[b.id],c=calc(b);
+    const left=r.have?`<td colspan="3" class="gold wrap">${fmtH(c.at/c.kph)} to drop · luckier than ${fmtPct(c.luck)} of players</td>`:
+      `<td>${fmtN(c.med)} · ${fmtH(c.med/c.kph)}</td><td>${fmtN(c.avg)} · ${fmtH(c.avg/c.kph)}</td><td>${fmtN(c.p90)} · ${fmtH(c.p90/c.kph)}</td>`;
+    return `<tr class="${r.have?'got':''}">
+      <td>${esc(b.name)}<br><small class="m">${esc(b.piece)}</small></td>
+      <td><input type="checkbox" data-id="${b.id}" data-f="have" ${r.have?'checked':''} aria-label="Have ${esc(b.piece)}">${r.have?`<label class="at">at KC<input type="number" min="1" step="1" data-id="${b.id}" data-f="at" value="${esc(c.at)}" aria-label="${esc(b.name)} drop KC"></label>`:''}</td>
+      <td><input type="number" min="0" step="1" data-id="${b.id}" data-f="kc" value="${esc(r.kc)}" aria-label="${esc(b.name)} KC"></td>
+      <td>1/${fmtN(c.rate)}${isScy?`<br><small class="m">team <input type="number" min="1" max="5" step="1" data-id="scy" data-f="team" value="${esc(r.team)}" style="width:56px;min-height:30px;padding:2px 6px" aria-label="Team size"></small>`:''}</td>
+      <td>${c.mult.toFixed(2)}×</td>
+      <td class="${r.have?'gold':c.dry<0.2?'dry':''}">${r.have?ord(c.luck)+' pct':fmtPct(c.dry)}</td>
+      <td><input type="number" min="0.1" step="0.5" data-id="${b.id}" data-f="kph" value="${esc(r.kph)}" aria-label="${esc(b.name)} ${isScy?'raids':'kills'} per hour"></td>
+      ${left}</tr>`};
+
+  const missing=BOSSES.filter(b=>!st.rows[b.id].have);
+  let tot={med:0,avg:0,p90:0},all=1;
+  for(const b of missing){const c=calc(b);all*=c.dry;tot.med+=c.med/c.kph;tot.avg+=c.avg/c.kph;tot.p90+=c.p90/c.kph}
+  let totRow;
+  if(missing.length){
+    totRow=`<tr><td><b>Full axe</b>${info('axe','About the full axe row')}<br><small class="m">${4-missing.length}/4 pieces</small></td><td></td><td></td><td></td><td></td>
+      <td class="${all<0.05?'dry':''}"><b>${fmtPct(all)}</b></td><td></td>
+      <td><b>${fmtH(tot.med)}</b></td><td><b>${fmtH(tot.avg)}</b></td><td><b>${fmtH(tot.p90)}</b></td></tr>`;
+  }else{
+    const a=axeLuck();
+    totRow=`<tr class="got"><td><b>Full axe</b>${info('axe','About the full axe luck')}<br><small class="m">4/4 pieces</small></td>
+      <td colspan="4" style="text-align:left">Took ${fmtH(a.tUser)} · ${fmtH(a.exp)} expected</td>
+      <td class="gold">${ord(a.luck)} pct</td><td></td>
+      <td colspan="3" class="gold wrap">Faster than ${fmtPct(a.luck)} of players at your kills/hr</td></tr>`;
+  }
+  $('tb').innerHTML=BOSSES.map(b=>row(b,false)).join('')+totRow+
+    `<tr class="sep"><td colspan="10">For comparison</td></tr>`+row(SCY,true);
+
+  const dp=pieceDist(),mine=4-missing.length,lbl=['0/4 pieces','1/4 pieces','2/4 pieces','3/4 pieces','Completed SRA'];
+  $('dist').innerHTML=dp.map((p,k)=>{const atLeast=dp.slice(k).reduce((a,c)=>a+c,0);
+    return `<div class="d ${k===mine?'me':''}"><b>${lbl[k]}</b><div class="v">${fmtPct(p)}</div>
+      <div class="m"><i style="width:${(p*100).toFixed(1)}%"></i></div>
+      <small>${k===0?'exactly none':k===4?'all four':'at least '+k+': '+fmtPct(atLeast)}</small></div>`}).join('');
+
+  const big=$('big');
+  if(!missing.length){const a=axeLuck();big.classList.add('lucky');
+    $('bigN').textContent=ord(a.luck);
+    $('bigP').textContent=`percentile luck: you finished the axe faster than ${fmtPct(a.luck)} of players at your kills/hr`;
+    $('bigH').textContent=`Took ${fmtH(a.tUser)} · ${fmtH(a.exp)} expected on average`;}
+  else{big.classList.remove('lucky');
+    $('bigN').textContent='1 in '+fmtN(1/all);
+    $('bigP').textContent=`players would be this dry on all ${missing.length} missing piece${missing.length>1?'s':''} (${fmtPct(all)})`;
+    $('bigH').textContent=`About ${fmtH(tot.avg)} left on average · ${fmtH(tot.p90)} for 90% confidence`;}
+}
+
+// ---------- tooltips ----------
+const pop=$('pop');let popFor=null;
+function showTip(btn){
+  const k=btn.dataset.tip;if(!TIPS[k])return;
+  if(popFor&&popFor!==btn)popFor.setAttribute('aria-expanded','false');
+  pop.innerHTML=TIPS[k];pop.hidden=false;popFor=btn;btn.setAttribute('aria-expanded','true');
+  if(!pop.id)pop.id='pop';btn.setAttribute('aria-describedby','pop');
+  const r=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  let left=Math.min(Math.max(12,r.left+r.width/2-pw/2),vw-pw-12),top=r.bottom+8;
+  if(top+ph>vh-8&&r.top-ph-8>8)top=r.top-ph-8;
+  pop.style.left=left+'px';pop.style.top=top+'px';
+}
+function hideTip(){if(!popFor)return;pop.hidden=true;popFor.setAttribute('aria-expanded','false');popFor.removeAttribute('aria-describedby');popFor=null}
+document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.info');if(b)showTip(b);else if(popFor&&!popFor.matches(':focus'))hideTip()});
+document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('.info');if(b)showTip(b);else hideTip()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.info');if(b){e.preventDefault();showTip(b)}else if(!pop.contains(e.target))hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+window.addEventListener('scroll',hideTip,{passive:true});window.addEventListener('resize',hideTip);
+$('tb').parentElement.parentElement.addEventListener('scroll',hideTip,{passive:true});
+
+// ---------- history chart ----------
+const svg=$('svg'),tip=$('tip');
+const yOf=(b,kc)=>st.mode==='mult'?kc/b.rate:Math.exp(kc*Math.log(1-1/b.rate))*100;
+const fmtY=v=>st.mode==='mult'?v.toFixed(2)+'×':v.toFixed(1)+'%';
+const dShort=t=>new Date(t).toLocaleDateString(undefined,{month:'short',year:'2-digit'});
+const dLong=t=>new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+const valAt=(pts,t)=>{let v=null;for(const p of pts){if(p[0]<=t)v=p[1];else break}return v};
+let geo=null;
+function legend(){$('legend').innerHTML=BOSSES.map((b,i)=>`<span><i style="background:${COL[i]}"></i>${esc(SHORT[i])}${st.rows[b.id].have?' (obtained)':''}</span>`).join('')}
+function draw(){
+  legend();
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const series=BOSSES.map((b,i)=>({b,i,pts:st.hist[b.id]||[]})).filter(s=>s.pts.length);
+  if(!series.length){geo=null;svg.innerHTML=`<text class="empty" x="${W/2}" y="${H/2}" text-anchor="middle">No history yet: enter an RSN and load from Wise Old Man</text>`;return}
+  const narrow=W<520,ml=narrow?40:52,mr=narrow?12:92,mt=14,mb=28;
+  const t0=Math.min(...series.map(s=>s.pts[0][0])),t1=Math.max(Date.now(),...series.map(s=>s.pts[s.pts.length-1][0]));
+  const yMax=st.mode==='mult'?Math.max(2.2,...series.map(s=>yOf(s.b,s.pts[s.pts.length-1][1])))*1.06:100;
+  const X=t=>ml+(t-t0)/Math.max(1,t1-t0)*(W-ml-mr),Y=v=>mt+(1-v/yMax)*(H-mt-mb);
+  let g='';
+  const step=st.mode==='mult'?(yMax>6?2:yMax>3?1:0.5):25;
+  for(let v=0;v<=yMax+1e-9;v+=step){g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/>`;
+    g+=`<text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${st.mode==='mult'?(+v.toFixed(1))+'×':v+'%'}</text>`}
+  const refs=st.mode==='mult'?[[1,'at drop rate'],[2,'2× rate']]:[[50,'median player has it'],[10,'only 10% this dry']];
+  for(const [v,l] of refs){if(v>yMax)continue;
+    g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--red)" stroke-dasharray="4 4" stroke-width="1"/>`;
+    if(!narrow)g+=`<text x="${ml+6}" y="${Y(v)-5}" style="fill:var(--red)">${l}</text>`}
+  const nT=narrow?3:6;for(let k=0;k<=nT;k++){const t=t0+(t1-t0)*k/nT;
+    g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${k===0?'start':k===nT?'end':'middle'}">${esc(dShort(t))}</text>`}
+  const ends=[];
+  for(const s of series){
+    const pts=[...s.pts,[t1,s.pts[s.pts.length-1][1]]];
+    const d=pts.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+','+Y(yOf(s.b,p[1])).toFixed(1)).join('');
+    g+=`<path d="${d}" fill="none" stroke="${COL[s.i]}" stroke-width="2" stroke-linejoin="round" ${st.rows[s.b.id].have?'stroke-dasharray="6 4"':''}/>`;
+    ends.push({i:s.i,y:Y(yOf(s.b,pts[pts.length-1][1]))});
+  }
+  if(!narrow){ends.sort((a,c)=>a.y-c.y);for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<15)ends[k].y=ends[k-1].y+15;
+    for(const e of ends)g+=`<text class="lbl" x="${W-mr+8}" y="${e.y+4}">${esc(SHORT[e.i])}</text>`}
+  g+=`<line id="xh" y1="${mt}" y2="${H-mb}" stroke="var(--mute)" stroke-width="1" visibility="hidden"/><g id="dots"></g>`;
+  g+=`<rect x="${ml}" y="0" width="${W-ml-mr}" height="${H}" fill="transparent"/>`;
+  svg.innerHTML=g;
+  geo={X,Y,t0,t1,ml,mr,W,H,series};
+}
+function hover(e){
+  if(!geo)return;const r=svg.getBoundingClientRect(),x=e.clientX-r.left;
+  if(x<geo.ml||x>geo.W-geo.mr){leave();return}
+  const t=geo.t0+(x-geo.ml)/(geo.W-geo.ml-geo.mr)*(geo.t1-geo.t0);
+  const xh=svg.querySelector('#xh');xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.setAttribute('visibility','visible');
+  let dots='',rows='';
+  for(const s of geo.series){const kc=valAt(s.pts,t);if(kc==null)continue;const v=yOf(s.b,kc);
+    dots+=`<circle cx="${x}" cy="${geo.Y(v)}" r="5" fill="${COL[s.i]}" stroke="var(--card)" stroke-width="2"/>`;
+    rows+=`<div class="r"><span><i style="background:${COL[s.i]}"></i>${esc(SHORT[s.i])} ${esc(fmtN(kc))}</span><b style="margin:0">${esc(fmtY(v))}</b></div>`}
+  svg.querySelector('#dots').innerHTML=dots;
+  if(!rows){tip.hidden=true;return}
+  tip.innerHTML=`<b>${esc(dLong(t))}</b>${rows}`;tip.hidden=false;
+  const tw=tip.offsetWidth;let left=x+12;if(left+tw>geo.W)left=x-tw-12;tip.style.left=Math.max(0,left)+'px';tip.style.top='8px';
+}
+function leave(){tip.hidden=true;const xh=svg.querySelector('#xh');if(xh)xh.setAttribute('visibility','hidden');const d=svg.querySelector('#dots');if(d)d.innerHTML=''}
+svg.addEventListener('pointermove',hover);svg.addEventListener('pointerleave',leave);
+document.querySelectorAll('.seg button').forEach(btn=>{
+  btn.classList.toggle('on',btn.dataset.mode===st.mode);btn.setAttribute('aria-pressed',btn.dataset.mode===st.mode);
+  btn.addEventListener('click',()=>{st.mode=btn.dataset.mode;save();
+    document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b===btn);b.setAttribute('aria-pressed',b===btn)});draw()})});
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+
+// ---------- inputs ----------
+$('tb').addEventListener('change',e=>{
+  const t=e.target,id=t.dataset.id,f=t.dataset.f;if(!id)return;const r=st.rows[id];
+  if(f==='have'){r.have=t.checked;if(t.checked&&!(+r.at>0))r.at=Math.max(1,+r.kc||1)}
+  else r[f]=Math.max(f==='at'?1:0,+t.value||0);
+  save();render();draw();netUI();
+});
+
+// ---------- players & backup ----------
+$('rsn').value=st.rsn||'';
+function players(){
+  const us=Object.values(st.users).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('plist').innerHTML=us.map(u=>`<option value="${esc(u.name)}"></option>`).join('');
+  $('saved').innerHTML=us.length?'Saved players: '+us.map(u=>`<button type="button" class="link" data-u="${esc(u.name)}">${esc(u.name)}</button>`).join(', '):'No saved players yet.';
+}
+const switchTo=(n,msg)=>{$('rsn').value=n;activate(n);save();render();draw();players();status(msg);netUI()};
+$('rsn').addEventListener('change',()=>{const n=$('rsn').value.trim();if(!n||ukey(n)===ukey(st.rsn))return;
+  const known=!!st.users[ukey(n)];switchTo(n,known?`Switched to ${n} (saved data). Load from WOM to refresh.`:`New player ${n}. Load from WOM to pull their KC.`)});
+$('saved').addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.u;if(n)switchTo(n,`Switched to ${n}.`)});
+const download=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+const today=()=>new Date().toISOString().slice(0,10);
+$('bak').addEventListener('click',()=>{save();download(new Blob([JSON.stringify(st,null,1)],{type:'application/json'}),`soulreaper-tracker-backup-${today()}.json`);status('Backup saved to your downloads.')});
+$('res').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());
+    if(busy){status('Backup not restored. Wait for the load to finish, then try again.');e.target.value='';return} // a load can start while the file is read
+    const users=cleanUsers(d&&d.users),keys=Object.keys(users),skipped=keys.length?Object.keys(d.users).length-keys.length:0;
+    if(!keys.length)throw 0; // check everything before changing saved data
+    stash();Object.assign(st.users,users);const cur=st.users[ukey(st.rsn)];st.rsn='';
+    activate((cur&&cur.name)||Object.values(st.users)[0].name);
+    $('rsn').value=st.rsn;save();render();draw();players();
+    // Restored data may be older than the cache says. Cooldowns and the 429 pause are kept on purpose.
+    writeNet(n=>{for(const k of keys)if(Object.hasOwn(n.users,k)){delete n.users[k].d;n.users[k].h={}}});
+    status(`Restored ${keys.length} player(s) from backup.${skipped?` Skipped ${skipped} that couldn't be read.`:''} Load from WOM to check for newer data.`);netUI()}
+  catch(err){status('That file is not a tracker backup.',true)}e.target.value=''});
+
+// ---------- Wise Old Man: limits & cache ----------
+// Request bookkeeping has its own key so backups never carry (or reset) cooldowns. See CONTRIBUTING.md.
+//   {log:[request times], pauseAt, pauseFor, strikes, updAt,
+//    users:{<key>:{upd, missing, stale, d:{at,id,name,snap,raw}, h:{<boss>:{at,full,kc,fp}}}}}
+const API='https://api.wiseoldman.net/v2/players/';
+const NET_KEY='srdry.net.v1',SEC=1000,MIN=60*SEC,HR=60*MIN;
+const LIM={details:10*MIN,missing:5*MIN,hist:6*HR,update:15*MIN,updateAny:MIN,cap:10,gap:750,
+  timeout:30*SEC,slow:8*SEC,pause:MIN,pauseMax:15*MIN,retryAfterMax:24*HR};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Time left in a window. A start time in the future (the clock was changed) counts as expired, so nobody gets stuck.
+const left=(at,dur)=>{const age=Date.now()-at;return at>0&&age>=0&&age<dur?dur-age:0};
+let net={},netSaved=true; // in-memory copy, used when storage isn't available
+function readNet(){
+  if(netSaved)try{const n=JSON.parse(localStorage.getItem(NET_KEY)||'null');if(n&&typeof n==='object')net=n}catch(e){}
+  if(!Array.isArray(net.log))net.log=[];
+  if(!net.users||typeof net.users!=='object')net.users={};
+  return net;
+}
+function writeNet(fn){fn(readNet());try{localStorage.setItem(NET_KEY,JSON.stringify(net));netSaved=true}catch(e){netSaved=false}}
+const netUser=(n,k)=>{if(!Object.hasOwn(n.users,k))n.users[k]={};const u=n.users[k];u.h=u.h||{};return u};
+const peek=k=>{const n=readNet();return Object.hasOwn(n.users,k)?n.users[k]:{}};
+
+const clock=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const stamp=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+const tryAt=ms=>'Try again after '+(ms>12*HR?stamp(Date.now()+ms+MIN):clock(Date.now()+ms+SEC))+'.';
+const ago=t=>{const m=Math.floor((Date.now()-t)/MIN);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
+const countdown=ms=>{const t=Math.ceil(ms/SEC),h=Math.floor(t/3600),m=Math.floor(t/60)%60,p=x=>String(x).padStart(2,'0');return h?`${h}:${p(m)}:${p(t%60)}`:`${m}:${p(t%60)}`};
+
+// The longest wait that applies now, or null. Pass a player key to include the update cooldowns.
+function blocked(post){
+  const n=readNet(),log=n.log.filter(t=>left(t,MIN)),w=[
+    [left(n.pauseAt,n.pauseFor),'Wise Old Man requests are paused after a rate-limit response.'],
+    [log.length>=LIM.cap?left(log[log.length-LIM.cap],MIN):0,`This page has reached its limit of ${LIM.cap} requests a minute.`]];
+  if(post)w.push([left(peek(post).upd,LIM.update),'Each player can be updated once every 15 minutes.'],
+    [left(n.updAt,LIM.updateAny),'Updates must be at least a minute apart.']);
+  const [ms,why]=w.reduce((a,c)=>c[0]>a[0]?c:a);
+  return ms?{ms,why}:null;
+}
+const fail=(msg,x)=>Object.assign(new Error(msg),x);
+function retryAfter(r){
+  const h=r.headers.get('Retry-After');if(!h)return 0; // also null when CORS doesn't expose it
+  const ms=/^\s*\d+\s*$/.test(h)?+h*SEC:Date.parse(h)-Date.now();
+  return ms>0?Math.min(ms,LIM.retryAfterMax):0;
+}
+
+// Every Wise Old Man request goes through here. `post` is the player key for an update; leave it out for a GET.
+async function wom(path,post){
+  for(let attempt=1;;attempt++){
+    await sleep(left(readNet().log.at(-1),LIM.gap));
+    if(navigator.onLine===false)throw fail("You're offline, so no request was sent.",{stop:true});
+    const w=blocked(post);if(w)throw fail(`${w.why} ${tryAt(w.ms)}`,{stop:true});
+    // Saved before sending, so a reload or failed request can't skip a limit.
+    writeNet(n=>{const now=Date.now();n.log=[...n.log.filter(t=>left(t,MIN)),now];
+      if(post){const u=netUser(n,post);n.updAt=u.upd=now;u.missing=0;u.stale=true}}); // stale: the next Load must really check
+    netUI();
+    const ctl=new AbortController(),kill=setTimeout(()=>ctl.abort(),LIM.timeout),
+      slow=setTimeout(()=>say('busy',busyTitle,'Still waiting for Wise Old Man to reply. Each attempt stops after 30 seconds.'),LIM.slow);
+    let r,body=null,lost=false;
+    try{r=await fetch(API+path,{method:post?'POST':'GET',signal:ctl.signal});body=await r.json()}
+    catch(e){lost=!r||(r.ok&&!(e instanceof SyntaxError))}
+    finally{clearTimeout(kill);clearTimeout(slow)}
+    if(r&&r.status===429){
+      writeNet(n=>{const k=Math.min(n.strikes||0,5);n.pauseAt=Date.now();n.pauseFor=retryAfter(r)||Math.min(LIM.pause*2**k,LIM.pauseMax);n.strikes=k+1});
+      throw fail('Wise Old Man returned a rate-limit response (429), so requests are paused. '+tryAt(blocked().ms),{stop:true});
+    }
+    if(r&&r.ok&&!lost){if(readNet().strikes)writeNet(n=>{n.strikes=0});return body}
+    const down=lost||r.status>=500;
+    if(down&&!post&&attempt===1){say('busy',busyTitle,"That request didn't work. Retrying once…");await sleep(SEC+Math.random()*1500);continue} // never retry a POST
+    if(down&&post)throw fail("Wise Old Man didn't confirm the update, but it may still have gone through. Use Load from WOM to check.",{stop:true});
+    if(down)throw fail(lost?'Could not reach Wise Old Man. Check your connection and try again.':`Wise Old Man had a server error (${r.status}). Try again later.`,{stop:true});
+    throw fail((body&&typeof body.message==='string'&&body.message)||`Wise Old Man refused the request (${r.status}).`,{status:r.status,stop:r.status!==400&&r.status!==404});
+  }
+}
+// One load at a time across tabs. Falls back to this tab only where Web Locks isn't available.
+async function locked(fn){
+  let ran=false;
+  if(navigator.locks)try{return await navigator.locks.request(NET_KEY,{ifAvailable:true},l=>{ran=true;return l?fn():null})}
+    catch(e){if(ran)throw e}
+  return fn();
+}
+
+// ---------- Wise Old Man: loading ----------
+// Results go to the player the load started with, even if another player is now on screen.
+const isShown=k=>ukey(st.rsn)===k;
+const histOf=k=>isShown(k)?st.hist:((st.users[k]||{}).hist||{});
+const kcFrom=raw=>Object.fromEntries(ALL.map(b=>[b.id,b.womKeys.reduce((a,key)=>a+Math.max(0,raw[key]),0)]));
+function putKc(k,kc){
+  const changes=[];
+  for(const b of ALL){const was=isShown(k)?+st.rows[b.id].kc||0:+st.users[k].kc[b.id]||0;
+    if(was!==kc[b.id])changes.push(`${b.name} ${fmtN(was)} → ${fmtN(kc[b.id])}`);
+    if(isShown(k))st.rows[b.id].kc=kc[b.id];else st.users[k].kc[b.id]=kc[b.id]}
+  return changes;
+}
+function putHist(k,id,pts){if(isShown(k))st.hist[id]=pts;else{const u=st.users[k];(u.hist=u.hist||{})[id]=pts}}
+function parsePts(arr){
+  if(!Array.isArray(arr))return null;
+  const ok=arr.filter(d=>d&&typeof d.value==='number'&&!isNaN(Date.parse(d.date)));
+  if(arr.length&&!ok.length)return null;
+  return ok.filter(d=>d.value>=0).map(d=>[Date.parse(d.date),d.value]).sort((a,c)=>a[0]-c[0]);
+}
+// Ties a cache entry to the saved points, so history replaced by another tab or a failed save gets fetched again.
+const fp=pts=>pts.length?[pts.length,pts[0][0],...pts[pts.length-1]].join(':'):'0';
+// Compares WOM's own KC (not the editable table) with the saved history.
+// state: ok, missing (no full fetch yet), behind (KC is ahead of history) or check (KC is lower or unranked)
+function histPlan(k,b){
+  const u=peek(k),raw=u.d.raw[b.womKeys[0]],pts=histOf(k)[b.id]||[],last=pts[pts.length-1],m=u.h&&u.h[b.id];
+  if(!m||m.fp!==fp(pts))return{state:'missing',fetch:true};
+  if(raw>0&&last&&raw===last[1])return{state:'ok'};
+  if(raw>0&&(!last||raw>last[1]))return{state:'behind',fetch:!(m.kc===raw&&left(m.at,LIM.details)),from:last&&last[0]};
+  return left(m.full,LIM.hist)?{state:m.kc===raw?'ok':'check'}:{state:'check',fetch:true};
+}
+const bossNames=xs=>xs.map(x=>SHORT[BOSSES.indexOf(x.b)]).join(', ');
+
+async function runLoad(k,rsn,update){
+  const path=encodeURIComponent(rsn),u=peek(k);
+  let d=u.d,p=null;
+  const cached=!update&&!u.stale&&!!d&&left(d.at,LIM.details)>0;
+  if(update){progress(`Updating ${rsn}…`,'Asking Wise Old Man to pull fresh hiscores.');p=await wom(path,k)}
+  else if(!cached){
+    const untracked='Wise Old Man isn\'t tracking this player yet. Check the spelling, or use "Update hiscores & load" to start tracking.';
+    if(left(u.missing,LIM.missing))throw fail(`${untracked} (Checked ${ago(u.missing)}; no new request was sent.)`);
+    progress(`Loading ${rsn}…`,'Getting the latest Wise Old Man snapshot.');
+    try{p=await wom(path)}
+    catch(e){if(e.status!==404)throw e;writeNet(n=>{netUser(n,k).missing=Date.now()});throw fail(untracked)}
+  }
+  if(!cached){
+    const snap=p&&p.latestSnapshot,bosses=snap&&snap.data&&snap.data.bosses;
+    if(!bosses)throw fail('Wise Old Man replied, but without a hiscores snapshot for this player.');
+    const raw={};
+    for(const b of ALL)for(const key of b.womKeys){const v=bosses[key]&&bosses[key].kills;raw[key]=typeof v==='number'?v:-1}
+    d={at:Date.now(),id:p.id,name:p.displayName||rsn,snap:Date.parse(snap.createdAt)||0,raw};
+    writeNet(n=>{const x=netUser(n,k);
+      if(x.d&&x.d.id!==d.id)x.h={}; // the name now belongs to another account, so don't mix their histories
+      x.d=d;x.stale=false;x.missing=0});
+  }
+  const changes=putKc(k,kcFrom(d.raw));
+  let saved=save();render();draw();netUI();
+
+  const todo=BOSSES.map(b=>({b,...histPlan(k,b)})).filter(x=>x.fetch),failed=[];
+  let err=null;
+  for(const [i,x] of todo.entries()){
+    if(err&&err.stop){failed.push(x);continue}
+    progress(`${cached?'Loading history for':'KC loaded. Now loading history for'} ${d.name}…`,`${x.b.name} (${i+1} of ${todo.length})`);
+    const key=x.b.womKeys[0],q=new URLSearchParams({metric:key,startDate:new Date(x.from||Date.UTC(2023,6,26)).toISOString(),endDate:new Date().toISOString()});
+    try{
+      let pts=parsePts(await wom(`${path}/snapshots/timeline?${q}`));
+      if(!pts)throw fail("Wise Old Man sent history the page couldn't read.");
+      if(x.from)pts=[...new Map([...(histOf(k)[x.b.id]||[]),...pts])].sort((a,c)=>a[0]-c[0]); // points are [time, KC], so this also removes duplicates
+      putHist(k,x.b.id,pts);saved=save();if(isShown(k))draw();
+      writeNet(n=>{const h=netUser(n,k).h,now=Date.now();h[x.b.id]={at:now,full:x.from&&h[x.b.id]?h[x.b.id].full:now,kc:d.raw[key],fp:fp(pts)}});
+      netUI();
+    }catch(e){err=e;failed.push(x)}
+  }
+  players();
+
+  // ---- say exactly what happened ----
+  const after=BOSSES.map(b=>({b,...histPlan(k,b)})).filter(x=>!failed.some(f=>f.b===x.b)),
+    behind=after.filter(x=>x.state==='behind'),check=after.filter(x=>x.state==='check'),
+    low=ALL.filter(b=>b.womKeys.some(key=>d.raw[key]<0)),out=[];
+  let kind='ok',title=update?`Updated: ${d.name} has fresh hiscores data`:`Loaded: latest Wise Old Man snapshot for ${d.name}`;
+  if(cached){
+    kind=todo.length?'ok':'info';
+    title=todo.length?`History loaded for ${d.name}. KC is from saved data`:`Showing saved data for ${d.name}. No new request was needed`;
+    out.push(`KC was last checked ${ago(d.at)}. You can check again after ${clock(d.at+LIM.details+SEC)}.`);
+  }
+  if(failed.length){
+    kind='warn';title=`${cached?'KC is from saved data':'KC updated'}, but some history couldn't be refreshed for ${d.name}`;
+    out.push(`Not refreshed: ${bossNames(failed)}. ${err.message} Any saved history is still shown.`);
+  }
+  out.push(changes.length?`KC changes: ${changes.join('; ')}.`:'No KC changes.');
+  if(d.snap)out.push(`Hiscores snapshot from ${stamp(d.snap)}.`);
+  if(!update&&d.snap&&Date.now()-d.snap>HR)out.push('For newer kills, use "Update hiscores & load".');
+  if(behind.length)out.push(`Wise Old Man's history hasn't caught up yet for: ${bossNames(behind)}.`);
+  if(check.length)out.push(`History will be rechecked on a later load for: ${bossNames(check)}.`);
+  if(low.length)out.push(`Unranked on the hiscores (unranked KC counts as 0): ${low.map(b=>b.name).join(', ')}.`);
+  if(!saved){kind='warn';out.push("This browser couldn't save the data, so it will be lost when you close or reload the page.")}
+  if(!isShown(k))out.push(`You're now viewing ${st.rsn}.`);
+  return{kind,title,detail:out.join(' ')};
+}
+
+async function load(update){
+  if(busy)return;
+  const rsn=$('rsn').value.trim(),k=ukey(rsn),not=update?'Not updated':'Not loaded';
+  if(!k){say('err',`${not}: enter an RSN first`);return}
+  if(!/^[a-z0-9 _-]{1,12}$/i.test(rsn)){say('err',`${not}: that isn't a valid RSN`,'Use up to 12 letters, numbers, spaces, hyphens or underscores. No request was sent.');return}
+  activate(rsn);save();render();draw();players();
+  busy=update?'upd':'load';progress(`${update?'Updating':'Loading'} ${rsn}…`);netUI();
+  let res;
+  try{res=await locked(()=>runLoad(k,rsn,update))||
+    {kind:'warn',title:`${not}: another tab is already loading`,detail:'No request was sent from this tab. Wait for the other tab to finish, then try again.'}}
+  catch(err){
+    const d=peek(k).d,has=d||Object.values(histOf(k)).some(x=>x&&x.length);
+    res={kind:'err',title:`${not}: ${rsn}`,detail:((err&&err.message)||'Something went wrong.')+' '+
+      (d?`Saved data hasn't changed (last checked ${ago(d.at)}).`:has?"Saved data hasn't changed.":"There's no saved Wise Old Man data for this player. You can enter KCs by hand.")+
+      (isShown(k)?'':` You're now viewing ${st.rsn}.`)};
+  }finally{busy=''}
+  say(res.kind,res.title,res.detail);netUI();
+}
+
+// ---------- data age & cooldown display ----------
+// These lines stay visible after the status message changes. They aren't live regions, so countdowns aren't read aloud.
+const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
+function netUI(){
+  const k=ukey(st.rsn),typed=ukey($('rsn').value)||k,d=k&&peek(k).d,w=blocked(typed||undefined),pts=Object.values(st.hist).some(x=>x&&x.length);
+  $('load').disabled=$('upd').disabled=$('res').disabled=!!busy;
+  $('f').setAttribute('aria-busy',String(!!busy));
+  setText('load',busy==='load'?'Loading…':'Load from WOM');
+  if(!busy&&w)$('upd').disabled=true;
+  $('upd').classList.toggle('cool',!busy&&!!w);
+  setText('upd',busy==='upd'?'Updating…':!busy&&w?`Update in ${countdown(w.ms)}`:'Update hiscores & load');
+  setText('wait',!busy&&w?`${w.why} Update available in ${countdown(w.ms)}. ${blocked()?'Load can still show recently saved data.':'You can still use Load from WOM.'}`:'');
+  let f='',h='';
+  if(k&&!d){
+    f=`${st.rsn}: ${pts||ALL.some(b=>+st.rows[b.id].kc>0)?"showing saved or hand-entered data. There's no record of when it was last checked with Wise Old Man.":'not loaded from Wise Old Man yet.'}`;
+    h=pts?'Showing saved history. Load from WOM to check it.':'History not loaded yet.';
+  }else if(d){
+    const kc=kcFrom(d.raw);
+    f=`${st.rsn}: last checked ${ago(d.at)} (${stamp(d.at)})`+(d.snap?` · hiscores snapshot ${ago(d.snap)} (${stamp(d.snap)})`:'')+
+      (peek(k).stale?" · the last update wasn't confirmed, so use Load from WOM to check":'')+
+      (ALL.some(b=>(+st.rows[b.id].kc||0)!==kc[b.id])?" · KC shown doesn't match the last Wise Old Man check (edited by hand or loaded in another tab). Use Load from WOM to replace it":'');
+    const plan=BOSSES.map(b=>({b,...histPlan(k,b)})),of=s=>plan.filter(x=>x.state===s),
+      bad=[['missing','not fully loaded'],['behind','behind current KC'],['check','needs a recheck']].filter(([s])=>of(s).length);
+    h=bad.length?`History: ${bad.map(([s,t])=>`${t} for ${bossNames(of(s))}`).join('; ')}.`:'History matches the last Wise Old Man check.';
+  }
+  setText('fresh',f);setText('histFresh',h);
+}
+$('rsn').addEventListener('input',netUI);
+window.addEventListener('storage',e=>{if(e.key===NET_KEY||e.key===null)netUI()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)netUI()});
+setInterval(()=>{if(!document.hidden)netUI()},SEC); // updates the countdowns only; never sends a request
+
+// ---------- PNG export (fixed dark share card) ----------
+async function exportPng(){
+  try{await document.fonts.ready}catch(e){}
+  const W=1200,H=1000,S=2,c=document.createElement('canvas');c.width=W*S;c.height=H*S;
+  const x=c.getContext('2d');x.scale(S,S);
+  const K={bg:'#15130f',card:'#201d18',ink:'#ece6da',mute:'#a39a8b',line:'#3a342b',red:'#e0453f',gold:'#e2bd52',goldbg:'#2b2414',grid:'#2e2922'};
+  const SC=['#338ced','#e76624','#00a888','#d28e05'];
+  const SER='Cinzel, Georgia, serif',SAN='Inter, system-ui, sans-serif';
+  const T=(s,X,Y,f,col,al)=>{x.font=f;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,X,Y)};
+  const rr=(X,Y,w,h,r,fill,stroke)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke()}};
+  x.fillStyle=K.bg;x.fillRect(0,0,W,H);
+  const missing=BOSSES.filter(b=>!st.rows[b.id].have);let all=1,avg=0;
+  for(const b of missing){const cc=calc(b);all*=cc.dry;avg+=cc.avg/cc.kph}
+  T(missing.length?'Soulreaper axe dry log':'Soulreaper axe complete',60,82,`700 40px ${SER}`,K.ink);
+  T(`${st.rsn||'Soulreaper grind'}  ·  ${new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}`,60,116,`500 18px ${SAN}`,K.mute);
+  if(missing.length){rr(780,48,360,92,12,K.card,K.line);
+    T('1 in '+fmtN(1/all),960,100,`700 34px ${SER}`,K.red,'center');
+    T(`this dry on ${missing.length} missing piece${missing.length>1?'s':''} (${fmtPct(all)})`,960,126,`500 15px ${SAN}`,K.mute,'center')}
+  else{const a=axeLuck();rr(780,48,360,92,12,K.goldbg,K.gold);
+    T(ord(a.luck)+' percentile',960,98,`700 32px ${SER}`,K.gold,'center');
+    T(`luck · ${fmtH(a.tUser)} vs ${fmtH(a.exp)} expected`,960,126,`500 15px ${SAN}`,K.mute,'center')}
+  T('Pieces',60,180,`700 15px ${SAN}`,K.mute);
+  BOSSES.forEach((b,i)=>{const r=st.rows[b.id],cc=calc(b),Y=196+i*66;
+    rr(60,Y,560,56,10,r.have?K.goldbg:K.card,r.have?K.gold:K.line);
+    x.fillStyle=SC[i];x.fillRect(74,Y+14,4,28);
+    T(b.piece,92,Y+25,`700 17px ${SAN}`,K.ink);
+    T(r.have?`${SHORT[i]} · got it at ${fmtN(cc.at)} KC · ${(cc.at/cc.rate).toFixed(2)}× rate`:`${SHORT[i]} · ${fmtN(cc.kc)} KC · ${cc.mult.toFixed(2)}× rate`,92,Y+45,`400 14px ${SAN}`,K.mute);
+    if(r.have){T(ord(cc.luck)+' pct',604,Y+30,`700 20px ${SAN}`,K.gold,'right');T('luck',604,Y+47,`400 12px ${SAN}`,K.mute,'right')}
+    else{T(fmtPct(cc.dry),604,Y+30,`700 20px ${SAN}`,cc.dry<0.2?K.red:K.ink,'right');T('chance of 0',604,Y+47,`400 12px ${SAN}`,K.mute,'right')}
+  });
+  const dp=pieceDist(),mine=4-missing.length,mx=Math.max(...dp);
+  T('Pieces expected at these KCs',660,180,`700 15px ${SAN}`,K.mute);
+  dp.forEach((p,k)=>{const Y=196+k*52.8,lab=k===4?'Completed':k+'/4';
+    if(k===mine)rr(660,Y,480,46,10,null,K.red);
+    T(lab,676,Y+29,`${k===mine?700:500} 16px ${SAN}`,K.ink);
+    rr(790,Y+16,250,14,7,K.line);if(p>0)rr(790,Y+16,Math.max(4,250*p/mx),14,7,K.red);
+    T(fmtPct(p),1126,Y+29,`700 16px ${SAN}`,K.ink,'right')});
+  if(missing.length)T(`≈ ${fmtH(avg)} left on average at your kills/hr`,660,478,`500 15px ${SAN}`,K.mute);
+  const cy=500,ch=420;rr(60,cy,1080,ch,12,K.card,K.line);
+  const series=BOSSES.map((b,i)=>({b,i,pts:st.hist[b.id]||[]})).filter(s=>s.pts.length);
+  T(st.mode==='mult'?'KC as a multiple of drop rate':'Chance still dry over time',84,cy+38,`700 20px ${SER}`,K.ink);
+  if(!series.length)T('No KC history loaded',600,cy+ch/2,`500 16px ${SAN}`,K.mute,'center');
+  else{
+    const L=124,R=1030,Tp=cy+64,B=cy+ch-44;
+    const t0=Math.min(...series.map(s=>s.pts[0][0])),t1=Math.max(Date.now(),...series.map(s=>s.pts[s.pts.length-1][0]));
+    const yMax=st.mode==='mult'?Math.max(2.2,...series.map(s=>yOf(s.b,s.pts[s.pts.length-1][1])))*1.06:100;
+    const X=t=>L+(t-t0)/Math.max(1,t1-t0)*(R-L),Y=v=>Tp+(1-v/yMax)*(B-Tp);
+    const step=st.mode==='mult'?(yMax>6?2:yMax>3?1:0.5):25;
+    x.lineWidth=1;
+    for(let v=0;v<=yMax+1e-9;v+=step){x.strokeStyle=K.grid;x.beginPath();x.moveTo(L,Y(v));x.lineTo(R,Y(v));x.stroke();
+      T(st.mode==='mult'?(+v.toFixed(1))+'×':v+'%',L-10,Y(v)+4,`400 13px ${SAN}`,K.mute,'right')}
+    const refs=st.mode==='mult'?[[1,'at drop rate'],[2,'2× rate']]:[[50,'median player has it'],[10,'only 10% this dry']];
+    for(const [v,l] of refs){if(v>yMax)continue;x.setLineDash([5,5]);x.strokeStyle=K.red;x.beginPath();x.moveTo(L,Y(v));x.lineTo(R,Y(v));x.stroke();x.setLineDash([]);T(l,L+8,Y(v)-6,`500 13px ${SAN}`,K.red)}
+    for(let k=0;k<=6;k++){const t=t0+(t1-t0)*k/6;T(dShort(t),X(t),B+24,`400 13px ${SAN}`,K.mute,k===0?'left':k===6?'right':'center')}
+    const ends=[];
+    for(const s of series){const pts=[...s.pts,[t1,s.pts[s.pts.length-1][1]]];
+      x.strokeStyle=SC[s.i];x.lineWidth=2.5;x.lineJoin='round';x.setLineDash(st.rows[s.b.id].have?[8,5]:[]);x.beginPath();
+      pts.forEach((p,k)=>{const px=X(p[0]),py=Y(yOf(s.b,p[1]));k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+      ends.push({i:s.i,y:Y(yOf(s.b,pts[pts.length-1][1]))})}
+    x.setLineDash([]);
+    ends.sort((a,b2)=>a.y-b2.y);for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<17)ends[k].y=ends[k-1].y+17;
+    for(const e of ends){x.fillStyle=SC[e.i];x.fillRect(R+10,e.y-1.5,10,3);T(SHORT[e.i],R+26,e.y+5,`600 14px ${SAN}`,K.ink)}
+  }
+  T('Base drop rates (OSRS Wiki) · KC from Wise Old Man / OSRS hiscores',60,H-34,`400 13px ${SAN}`,K.mute);
+  c.toBlob(blob=>{if(!blob){status('PNG export failed in this browser.',true);return}
+    download(blob,`soulreaper-${missing.length?'dry':'luck'}-${(st.rsn||'log').replace(/[^\w-]+/g,'_')}-${today()}.png`);
+    status('PNG saved to your downloads.')},'image/png');
+}
+
+$('png').addEventListener('click',exportPng);
+$('f').addEventListener('submit',e=>{e.preventDefault();load(false)});
+$('upd').addEventListener('click',()=>load(true));
+stash();players();render();netUI();
+}
+</script>
+</body>
+</html>

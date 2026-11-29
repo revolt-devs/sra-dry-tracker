@@ -1,0 +1,7 @@
+# macOS
+.DS_Store
+
+# Files exported from the tracker (these contain player names)
+soulreaper-tracker-backup-*.json
+soulreaper-dry-*.png
+soulreaper-luck-*.png
