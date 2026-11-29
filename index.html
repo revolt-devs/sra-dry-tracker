@@ -31,7 +31,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:var(--red)}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.band{--side:clamp(16px,4vw,40px);padding:clamp(20px,3vw,40px) var(--side);max-width:calc(1440px + 2*var(--side));margin:0 auto}
 h1{font:700 clamp(28px,4vw,42px)/1.05 Cinzel,Georgia,serif;margin:0 0 6px;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 20px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -111,6 +111,14 @@ small.m{color:var(--mute);font-size:12px}
 #pop code{white-space:nowrap;font-size:12.5px;background:color-mix(in srgb,var(--bg) 15%,transparent);padding:0 3px;border-radius:3px}
 .foot{font-size:13px;color:var(--mute);margin-top:14px}
 footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+/* desktop: the full table needs about 1240px, so use a compact one on smaller desktop windows */
+@media(min-width:1200px){.fig{min-height:400px}}
+@media(min-width:961px) and (max-width:1340px){
+  table{font-size:14px}th,td{padding:9px 8px}th{white-space:normal;vertical-align:bottom}
+  th:last-child,td:last-child{padding-right:14px} /* room for the last ? button's tap area */
+  td input[type=number]{width:76px}.at{display:grid;justify-items:end;gap:2px}.at input[type=number]{width:76px}
+  td.wrap{min-width:170px}.dot{display:none}.hrs{display:block;color:var(--mute)}
+}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.slots,.dist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @keyframes spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:no-preference){.slot{transition:border-color .4s,background .4s}#status.busy::before{animation:spin .9s linear infinite}}
@@ -258,11 +266,11 @@ const fmtN=n=>Math.round(n).toLocaleString();
 const fmtH=h=>h<10?h.toFixed(1)+' h':Math.round(h).toLocaleString()+' h';
 const ord=p=>{const n=Math.floor(p*100);if(n<1)return '<1st';const s=(n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');return n+s};
 const rateOf=b=>b.id==='scy'?172.9*Math.max(1,+st.rows.scy.team||1):b.rate;
-// say() sets the status box. status() is for everything except loads, and never hides a load in progress.
+// say() sets the status box. Its kinds are CSS classes, so don't use 'info': that's the ? button. status() is for everything except loads, and never hides a load in progress.
 let busy='',busyTitle='';
 const say=(kind,title,detail='')=>{$('status').className=kind;$('stT').textContent=title;$('stD').textContent=detail};
 const progress=(title,detail)=>{busyTitle=title;say('busy',title,detail)};
-const status=(m,err)=>busy?say('busy',busyTitle,m):say(err?'err':'info',m);
+const status=(m,err)=>busy?say('busy',busyTitle,m):say(err?'err':'note',m);
 
 function calc(b){
   const r=st.rows[b.id],rate=rateOf(b),q=Math.log(1-1/rate),kph=Math.max(0.01,+r.kph||0.01);
@@ -306,7 +314,7 @@ function render(){
 
   const row=(b,isScy)=>{const r=st.rows[b.id],c=calc(b);
     const left=r.have?`<td colspan="3" class="gold wrap">${fmtH(c.at/c.kph)} to drop · luckier than ${fmtPct(c.luck)} of players</td>`:
-      `<td>${fmtN(c.med)} · ${fmtH(c.med/c.kph)}</td><td>${fmtN(c.avg)} · ${fmtH(c.avg/c.kph)}</td><td>${fmtN(c.p90)} · ${fmtH(c.p90/c.kph)}</td>`;
+      [c.med,c.avg,c.p90].map(n=>`<td>${fmtN(n)}<span class="dot"> · </span><span class="hrs">${fmtH(n/c.kph)}</span></td>`).join('');
     return `<tr class="${r.have?'got':''}">
       <td>${esc(b.name)}<br><small class="m">${esc(b.piece)}</small></td>
       <td><input type="checkbox" data-id="${b.id}" data-f="have" ${r.have?'checked':''} aria-label="Have ${esc(b.piece)}">${r.have?`<label class="at">at KC<input type="number" min="1" step="1" data-id="${b.id}" data-f="at" value="${esc(c.at)}" aria-label="${esc(b.name)} drop KC"></label>`:''}</td>
@@ -632,7 +640,7 @@ async function runLoad(k,rsn,update){
     low=ALL.filter(b=>b.womKeys.some(key=>d.raw[key]<0)),out=[];
   let kind='ok',title=update?`Updated: ${d.name} has fresh hiscores data`:`Loaded: latest Wise Old Man snapshot for ${d.name}`;
   if(cached){
-    kind=todo.length?'ok':'info';
+    kind=todo.length?'ok':'note';
     title=todo.length?`History loaded for ${d.name}. KC is from saved data`:`Showing saved data for ${d.name}. No new request was needed`;
     out.push(`KC was last checked ${ago(d.at)}. You can check again after ${clock(d.at+LIM.details+SEC)}.`);
   }
