@@ -29,7 +29,8 @@ The page only contacts Wise Old Man when you click Load or Update. It never poll
 - Player details are reused for 10 minutes, and "player not found" results for 5.
 - KC history is fetched in full once. After that, the page only requests history for bosses whose KC went up, starting from the last saved point. If a boss's KC is lower or unranked, its full history is rechecked at most once every 6 hours. History is also fetched in full again if the saved copy doesn't match the page's records or the name moves to another account.
 - Requests go one at a time, at least 0.75 seconds apart, with at most 10 a minute. Tabs share these limits and, in browsers with Web Locks, only one tab can load at a time.
-- A rate-limit response (429) stops all requests for as long as Wise Old Man asks, up to 24 hours. If the browser can't read that time, the pause starts at 1 minute and doubles with each 429 in a row, up to 15 minutes.
+- If Wise Old Man refuses an update because it already updated that player in the last minute (RuneLite can do this when you log out), the page loads that data instead. This doesn't pause requests, but the usual update cooldowns still apply.
+- Any other rate-limit response (429) stops all requests for as long as Wise Old Man asks, up to 24 hours. If the browser can't read that time, the pause starts at 1 minute and doubles with each 429 in a row, up to 15 minutes.
 - Failed GETs are retried once, after a network or server error. Updates are never retried automatically.
 
 These limits run in the browser, so they prevent accidental spam, not deliberate abuse. They're stored separately from your tracker data and aren't included in backups.

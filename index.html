@@ -541,6 +541,8 @@ async function wom(path,post){
     catch(e){lost=!r||(r.ok&&!(e instanceof SyntaxError))}
     finally{clearTimeout(kill);clearTimeout(slow)}
     if(r&&r.status===429){
+      // Not an API limit: something else (often RuneLite, on logout) updated this player in the last minute. Don't pause.
+      if(post&&body&&body.code==='PLAYER_IS_RATE_LIMITED')throw fail('Wise Old Man already updated this player in the last minute.',{recent:true,stop:true});
       writeNet(n=>{const k=Math.min(n.strikes||0,5);n.pauseAt=Date.now();n.pauseFor=retryAfter(r)||Math.min(LIM.pause*2**k,LIM.pauseMax);n.strikes=k+1});
       throw fail('Wise Old Man returned a rate-limit response (429), so requests are paused. '+tryAt(blocked().ms),{stop:true});
     }
@@ -594,10 +596,15 @@ const bossNames=xs=>xs.map(x=>SHORT[BOSSES.indexOf(x.b)]).join(', ');
 
 async function runLoad(k,rsn,update){
   const path=encodeURIComponent(rsn),u=peek(k);
-  let d=u.d,p=null;
+  let d=u.d,p=null,recent=false; // recent: WOM had just updated this player, so load that data instead
   const cached=!update&&!u.stale&&!!d&&left(d.at,LIM.details)>0;
-  if(update){progress(`Updating ${rsn}…`,'Asking Wise Old Man to pull fresh hiscores.');p=await wom(path,k)}
-  else if(!cached){
+  if(update){progress(`Updating ${rsn}…`,'Asking Wise Old Man to pull fresh hiscores.');
+    try{p=await wom(path,k)}catch(e){if(!e.recent)throw e;recent=true}}
+  if(recent){
+    progress(`Loading ${rsn}…`,'Wise Old Man already updated this player in the last minute. Getting that data.');
+    try{p=await wom(path)}
+    catch(e){throw fail(`Wise Old Man already updated this player in the last minute, but the page couldn't load the new data. ${e.message}`)}
+  }else if(!update&&!cached){
     const untracked='Wise Old Man isn\'t tracking this player yet. Check the spelling, or use "Update hiscores & load" to start tracking.';
     if(left(u.missing,LIM.missing))throw fail(`${untracked} (Checked ${ago(u.missing)}; no new request was sent.)`);
     progress(`Loading ${rsn}…`,'Getting the latest Wise Old Man snapshot.');
@@ -638,12 +645,13 @@ async function runLoad(k,rsn,update){
   const after=BOSSES.map(b=>({b,...histPlan(k,b)})).filter(x=>!failed.some(f=>f.b===x.b)),
     behind=after.filter(x=>x.state==='behind'),check=after.filter(x=>x.state==='check'),
     low=ALL.filter(b=>b.womKeys.some(key=>d.raw[key]<0)),out=[];
-  let kind='ok',title=update?`Updated: ${d.name} has fresh hiscores data`:`Loaded: latest Wise Old Man snapshot for ${d.name}`;
+  let kind='ok',title=recent?`Loaded: Wise Old Man had already updated ${d.name}`:update?`Updated: ${d.name} has fresh hiscores data`:`Loaded: latest Wise Old Man snapshot for ${d.name}`;
   if(cached){
     kind=todo.length?'ok':'note';
     title=todo.length?`History loaded for ${d.name}. KC is from saved data`:`Showing saved data for ${d.name}. No new request was needed`;
     out.push(`KC was last checked ${ago(d.at)}. You can check again after ${clock(d.at+LIM.details+SEC)}.`);
   }
+  if(recent)out.push('It was updated in the last minute, so another update wasn\'t needed. RuneLite can do this when you log out.');
   if(failed.length){
     kind='warn';title=`${cached?'KC is from saved data':'KC updated'}, but some history couldn't be refreshed for ${d.name}`;
     out.push(`Not refreshed: ${bossNames(failed)}. ${err.message} Any saved history is still shown.`);

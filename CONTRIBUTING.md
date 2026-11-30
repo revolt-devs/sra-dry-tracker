@@ -22,7 +22,7 @@ The app is one static file, `index.html`, with inline CSS and JavaScript. There'
 - The hiscores lump awakened and normal kills together, so all math uses base rates.
 - An unranked boss (hiscores returns `-1`) counts as 0 KC, and the status line says so.
 - KC history only goes back to when WOM started tracking the player.
-- WOM rate-limits per IP, so people on the same network share a limit. Not counting retries, a first Load or Update makes 5 requests. With complete history and all four bosses ranked, loading again within 10 minutes makes 0. An Update makes 1, plus 1 for each boss whose KC went up. A 429 pauses all requests and shows when to try again.
+- WOM rate-limits per IP, so people on the same network share a limit. Not counting retries, a first Load or Update makes 5 requests. With complete history and all four bosses ranked, loading again within 10 minutes makes 0. An Update makes 1, plus 1 for each boss whose KC went up. If WOM refuses an Update with a 429 and the code `PLAYER_IS_RATE_LIMITED` (the player was updated in the last minute), the page makes 1 extra request to load that data and doesn't pause. Any other 429 pauses all requests and shows when to try again.
 - The limits run in the browser, so they prevent accidental spam, not deliberate abuse. Without Web Locks, tabs still share saved limits, but two tabs can load at once and occasionally get past a limit. If storage is blocked, limits only last until the page is reloaded.
 - Each tab saves all of `srdry.v1`, so edits in an older tab can overwrite newer ones. Missing history is detected and fetched again on the next Load or Update, but ticks and drop KCs aren't recovered.
 - The scythe row treats hard-mode ToB like normal mode and assumes no deaths.
