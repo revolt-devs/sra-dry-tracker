@@ -33,6 +33,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 a{color:var(--red)}
 .band{--side:clamp(16px,4vw,40px);padding:clamp(20px,3vw,40px) var(--side);max-width:calc(1440px + 2*var(--side));margin:0 auto}
 h1{font:700 clamp(28px,4vw,42px)/1.05 Cinzel,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 16px}
+.ver{margin:0 0 6px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .sub{color:var(--mute);margin:0 0 20px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
@@ -41,8 +43,6 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 button.alt{background:transparent;color:var(--red)}
 button:disabled{opacity:.5;cursor:wait}
-button:disabled.cool{cursor:not-allowed}
-#upd{font-variant-numeric:tabular-nums}
 #status{--tone:var(--mute);flex-basis:100%;display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 8px;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:8px;background:var(--bg);overflow-wrap:anywhere}
 #status::before{content:"i";grid-row:1;font-weight:700;color:var(--tone);text-align:center}
 #status b{color:var(--ink)}#status span{grid-column:2;color:var(--mute)}#status span:empty{display:none}
@@ -126,14 +126,18 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-si
 </head>
 <body>
 <div class="band">
-  <h1>Soulreaper axe dry tracker</h1>
+  <div class="top">
+    <h1>Soulreaper axe dry tracker</h1>
+    <!-- .github/workflows/pages.yml replaces this link's address and text with the published commit -->
+    <p class="ver">v1.1 · <a href="https://github.com/revolt-devs/sra-dry-tracker/commits/main">local copy</a></p>
+  </div>
   <p class="sub">Pull boss KC from Wise Old Man, tick off pieces as they drop, and see how dry (or lucky) you are and how long is likely left.</p>
 
   <noscript><p class="sub"><b>This tracker needs JavaScript. Turn it on and reload the page.</b></p></noscript>
   <form class="bar" id="f">
     <label style="flex:1 1 200px">RSN<input type="text" id="rsn" list="plist" autocomplete="off" spellcheck="false" maxlength="12"><datalist id="plist"></datalist></label>
-    <button type="submit" id="load">Load from WOM</button>
-    <button type="button" class="alt" id="upd">Update hiscores &amp; load</button>
+    <button type="submit" id="load">Get latest KC</button>
+    <button type="button" class="alt" id="track" hidden>Start tracking</button>
     <button type="button" class="alt" id="png">Export PNG</button>
     <div class="saved"><span id="saved"></span><span><button type="button" class="link" id="bak">Back up data</button> · <label class="link" style="display:inline;font-size:14px">Restore backup<input type="file" id="res" accept="application/json,.json" hidden></label></span></div>
     <div id="status" role="status"><b id="stT">Enter your RSN, or type KCs into the table by hand.</b><span id="stD"></span></div>
@@ -164,7 +168,7 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-si
     </div>
     <div class="legend" id="legend"></div>
     <div class="fig"><svg id="svg" role="img" aria-label="Boss KC history relative to drop rate"></svg><div class="tip" id="tip" hidden></div></div>
-    <p class="foot" style="margin:8px 0 0"><b id="histFresh"></b> History loads with "Load from WOM". It only covers the time since Wise Old Man started tracking the player.</p>
+    <p class="foot" style="margin:8px 0 0"><b id="histFresh"></b> History loads with "Get latest KC". It only covers the time since Wise Old Man started tracking the player.</p>
   </div>
 
   <div class="tbl">
@@ -461,7 +465,7 @@ function players(){
 }
 const switchTo=(n,msg)=>{$('rsn').value=n;activate(n);save();render();draw();players();status(msg);netUI()};
 $('rsn').addEventListener('change',()=>{const n=$('rsn').value.trim();if(!n||ukey(n)===ukey(st.rsn))return;
-  const known=!!st.users[ukey(n)];switchTo(n,known?`Switched to ${n} (saved data). Load from WOM to refresh.`:`New player ${n}. Load from WOM to pull their KC.`)});
+  const known=!!st.users[ukey(n)];switchTo(n,known?`Switched to ${n} (saved data). Click Get latest KC to refresh.`:`New player ${n}. Click Get latest KC to load them.`)});
 $('saved').addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.u;if(n)switchTo(n,`Switched to ${n}.`)});
 const download=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 const today=()=>new Date().toISOString().slice(0,10);
@@ -476,13 +480,13 @@ $('res').addEventListener('change',async e=>{const f=e.target.files&&e.target.fi
     $('rsn').value=st.rsn;save();render();draw();players();
     // Restored data may be older than the cache says. Cooldowns and the 429 pause are kept on purpose.
     writeNet(n=>{for(const k of keys)if(Object.hasOwn(n.users,k)){delete n.users[k].d;n.users[k].h={}}});
-    status(`Restored ${keys.length} player(s) from backup.${skipped?` Skipped ${skipped} that couldn't be read.`:''} Load from WOM to check for newer data.`);netUI()}
+    status(`Restored ${keys.length} player(s) from backup.${skipped?` Skipped ${skipped} that couldn't be read.`:''} Click Get latest KC to check for newer data.`);netUI()}
   catch(err){status('That file is not a tracker backup.',true)}e.target.value=''});
 
 // ---------- Wise Old Man: limits & cache ----------
 // Request bookkeeping has its own key so backups never carry (or reset) cooldowns. See CONTRIBUTING.md.
 //   {log:[request times], pauseAt, pauseFor, strikes, updAt,
-//    users:{<key>:{upd, missing, stale, d:{at,id,name,snap,raw}, h:{<boss>:{at,full,kc,fp}}}}}
+//    users:{<key>:{upd, missing, stale, d:{at,id,name,snap,upd,raw}, h:{<boss>:{at,full,kc,fp}}}}}
 const API='https://api.wiseoldman.net/v2/players/';
 const NET_KEY='srdry.net.v1',SEC=1000,MIN=60*SEC,HR=60*MIN;
 const LIM={details:10*MIN,missing:5*MIN,hist:6*HR,update:15*MIN,updateAny:MIN,cap:10,gap:750,
@@ -532,7 +536,7 @@ async function wom(path,post){
     const w=blocked(post);if(w)throw fail(`${w.why} ${tryAt(w.ms)}`,{stop:true});
     // Saved before sending, so a reload or failed request can't skip a limit.
     writeNet(n=>{const now=Date.now();n.log=[...n.log.filter(t=>left(t,MIN)),now];
-      if(post){const u=netUser(n,post);n.updAt=u.upd=now;u.missing=0;u.stale=true}}); // stale: the next Load must really check
+      if(post){const u=netUser(n,post);n.updAt=u.upd=now;u.missing=0;u.stale=true}}); // stale: the next click must really check
     netUI();
     const ctl=new AbortController(),kill=setTimeout(()=>ctl.abort(),LIM.timeout),
       slow=setTimeout(()=>say('busy',busyTitle,'Still waiting for Wise Old Man to reply. Each attempt stops after 30 seconds.'),LIM.slow);
@@ -549,7 +553,7 @@ async function wom(path,post){
     if(r&&r.ok&&!lost){if(readNet().strikes)writeNet(n=>{n.strikes=0});return body}
     const down=lost||r.status>=500;
     if(down&&!post&&attempt===1){say('busy',busyTitle,"That request didn't work. Retrying once…");await sleep(SEC+Math.random()*1500);continue} // never retry a POST
-    if(down&&post)throw fail("Wise Old Man didn't confirm the update, but it may still have gone through. Use Load from WOM to check.",{stop:true});
+    if(down&&post)throw fail("Wise Old Man didn't confirm the update, but it may still have gone through. Click Get latest KC to check.",{stop:true});
     if(down)throw fail(lost?'Could not reach Wise Old Man. Check your connection and try again.':`Wise Old Man had a server error (${r.status}). Try again later.`,{stop:true});
     throw fail((body&&typeof body.message==='string'&&body.message)||`Wise Old Man refused the request (${r.status}).`,{status:r.status,stop:r.status!==400&&r.status!==404});
   }
@@ -594,32 +598,48 @@ function histPlan(k,b){
 }
 const bossNames=xs=>xs.map(x=>SHORT[BOSSES.indexOf(x.b)]).join(', ');
 
-async function runLoad(k,rsn,update){
-  const path=encodeURIComponent(rsn),u=peek(k);
-  let d=u.d,p=null,recent=false; // recent: WOM had just updated this player, so load that data instead
-  const cached=!update&&!u.stale&&!!d&&left(d.at,LIM.details)>0;
-  if(update){progress(`Updating ${rsn}…`,'Asking Wise Old Man to pull fresh hiscores.');
-    try{p=await wom(path,k)}catch(e){if(!e.recent)throw e;recent=true}}
-  if(recent){
-    progress(`Loading ${rsn}…`,'Wise Old Man already updated this player in the last minute. Getting that data.');
-    try{p=await wom(path)}
-    catch(e){throw fail(`Wise Old Man already updated this player in the last minute, but the page couldn't load the new data. ${e.message}`)}
-  }else if(!update&&!cached){
-    const untracked='Wise Old Man isn\'t tracking this player yet. Check the spelling, or use "Update hiscores & load" to start tracking.';
+function putDetails(k,rsn,p){
+  const snap=p&&p.latestSnapshot,bosses=snap&&snap.data&&snap.data.bosses;
+  if(!bosses)throw fail('Wise Old Man replied, but without a hiscores snapshot for this player.');
+  const raw={},now=Date.now(),made=Date.parse(snap.createdAt)||0;
+  for(const b of ALL)for(const key of b.womKeys){const v=bosses[key]&&bosses[key].kills;raw[key]=typeof v==='number'?v:-1}
+  // upd: when WOM last updated the player, from any app. Never in the future, in case this device's clock is slow.
+  const d={at:now,id:p.id,name:p.displayName||rsn,snap:made,upd:Math.min(now,Date.parse(p.updatedAt)||made),raw};
+  writeNet(n=>{const x=netUser(n,k);
+    if(x.d&&x.d.id!==d.id)x.h={}; // the name now belongs to another account, so don't mix their histories
+    x.d=d;x.stale=false;x.missing=0});
+  return d;
+}
+// Time until a click would check WOM again: when saved details expire, or sooner if an update is due and allowed.
+const nextCheck=(k,d)=>Math.min(left(d.at,LIM.details),Math.max(left(d.upd,LIM.update),(blocked(k)||{ms:0}).ms));
+
+// Loads the player, then asks WOM for an update only if its data is at least 15 minutes old.
+// `track` goes straight to the update, which adds the player to WOM. Only the Start tracking button sets it.
+async function runLoad(k,rsn,track){
+  const path=encodeURIComponent(rsn),u=peek(k),cached=!track&&!u.stale&&!!u.d&&nextCheck(k,u.d)>0;
+  let d=cached?u.d:null,how=cached?'cached':'fresh',why=''; // how: cached, fresh, updated, waiting or failed
+  if(!cached&&!track){
+    const untracked="Wise Old Man isn't tracking this player yet. Check the spelling. If it's right, click Start tracking.";
     if(left(u.missing,LIM.missing))throw fail(`${untracked} (Checked ${ago(u.missing)}; no new request was sent.)`);
-    progress(`Loading ${rsn}…`,'Getting the latest Wise Old Man snapshot.');
+    progress(`Loading ${rsn}…`,'Getting the latest data from Wise Old Man.');
+    let p;
     try{p=await wom(path)}
     catch(e){if(e.status!==404)throw e;writeNet(n=>{netUser(n,k).missing=Date.now()});throw fail(untracked)}
+    if(!p||p.latestSnapshot!==null)d=putDetails(k,rsn,p); // null: tracked, but never updated
   }
-  if(!cached){
-    const snap=p&&p.latestSnapshot,bosses=snap&&snap.data&&snap.data.bosses;
-    if(!bosses)throw fail('Wise Old Man replied, but without a hiscores snapshot for this player.');
-    const raw={};
-    for(const b of ALL)for(const key of b.womKeys){const v=bosses[key]&&bosses[key].kills;raw[key]=typeof v==='number'?v:-1}
-    d={at:Date.now(),id:p.id,name:p.displayName||rsn,snap:Date.parse(snap.createdAt)||0,raw};
-    writeNet(n=>{const x=netUser(n,k);
-      if(x.d&&x.d.id!==d.id)x.h={}; // the name now belongs to another account, so don't mix their histories
-      x.d=d;x.stale=false;x.missing=0});
+  if(!cached&&!(d&&left(d.upd,LIM.update))){
+    const w=d&&blocked(k);
+    if(w){how='waiting';why=`${w.why} ${tryAt(w.ms)}`}
+    else try{
+      progress(track?`Adding ${rsn} to Wise Old Man…`:`Updating ${rsn}…`,'Asking Wise Old Man to check the hiscores.');
+      try{d=putDetails(k,rsn,await wom(path,k));how='updated'}
+      catch(e){
+        if(!e.recent)throw e;
+        progress(`Loading ${rsn}…`,'Wise Old Man already updated this player in the last minute. Getting that data.');
+        try{d=putDetails(k,rsn,await wom(path))}
+        catch(e2){throw fail(`Wise Old Man already updated this player in the last minute, but the page couldn't load the new data. ${e2.message}`)}
+      }
+    }catch(e){if(!d)throw e;how='failed';why=e.message} // keep what was just loaded
   }
   const changes=putKc(k,kcFrom(d.raw));
   let saved=save();render();draw();netUI();
@@ -645,20 +665,27 @@ async function runLoad(k,rsn,update){
   const after=BOSSES.map(b=>({b,...histPlan(k,b)})).filter(x=>!failed.some(f=>f.b===x.b)),
     behind=after.filter(x=>x.state==='behind'),check=after.filter(x=>x.state==='check'),
     low=ALL.filter(b=>b.womKeys.some(key=>d.raw[key]<0)),out=[];
-  let kind='ok',title=recent?`Loaded: Wise Old Man had already updated ${d.name}`:update?`Updated: ${d.name} has fresh hiscores data`:`Loaded: latest Wise Old Man snapshot for ${d.name}`;
-  if(cached){
+  let kind='ok',title=`Loaded: Wise Old Man updated ${d.name} ${ago(d.upd)}`;
+  const wait=nextCheck(k,d),again=`You can check again ${wait?'after '+clock(Date.now()+wait+SEC):'now'}.`,
+    age=d.upd?` Wise Old Man last updated this player ${ago(d.upd)}.`:'';
+  if(how==='cached'){
     kind=todo.length?'ok':'note';
     title=todo.length?`History loaded for ${d.name}. KC is from saved data`:`Showing saved data for ${d.name}. No new request was needed`;
-    out.push(`KC was last checked ${ago(d.at)}. You can check again after ${clock(d.at+LIM.details+SEC)}.`);
+    out.push(`Checked ${ago(d.at)}. ${again}`);
+  }else if(how==='fresh')out.push(`No new update was needed. ${again}`);
+  else if(how==='updated')title=track?`Now tracking ${d.name} on Wise Old Man`:`Updated: ${d.name} has fresh hiscores data`;
+  else{
+    kind='warn';
+    title=how==='waiting'?`Loaded, but ${d.name}'s KC may be out of date`:`Loaded, but the update for ${d.name} didn't finish`;
+    out.push((how==='waiting'?'No update was requested. ':'')+why+age);
   }
-  if(recent)out.push('It was updated in the last minute, so another update wasn\'t needed. RuneLite can do this when you log out.');
   if(failed.length){
-    kind='warn';title=`${cached?'KC is from saved data':'KC updated'}, but some history couldn't be refreshed for ${d.name}`;
-    out.push(`Not refreshed: ${bossNames(failed)}. ${err.message} Any saved history is still shown.`);
+    if(kind!=='warn')title=`${cached?'KC is from saved data':'KC loaded'}, but some history couldn't be refreshed for ${d.name}`;
+    kind='warn';
+    out.push(`Not refreshed: ${bossNames(failed)}. ${err.message===why?'':err.message+' '}Any saved history is still shown.`);
   }
   out.push(changes.length?`KC changes: ${changes.join('; ')}.`:'No KC changes.');
   if(d.snap)out.push(`Hiscores snapshot from ${stamp(d.snap)}.`);
-  if(!update&&d.snap&&Date.now()-d.snap>HR)out.push('For newer kills, use "Update hiscores & load".');
   if(behind.length)out.push(`Wise Old Man's history hasn't caught up yet for: ${bossNames(behind)}.`);
   if(check.length)out.push(`History will be rechecked on a later load for: ${bossNames(check)}.`);
   if(low.length)out.push(`Unranked on the hiscores (unranked KC counts as 0): ${low.map(b=>b.name).join(', ')}.`);
@@ -667,15 +694,15 @@ async function runLoad(k,rsn,update){
   return{kind,title,detail:out.join(' ')};
 }
 
-async function load(update){
+async function load(track){
   if(busy)return;
-  const rsn=$('rsn').value.trim(),k=ukey(rsn),not=update?'Not updated':'Not loaded';
+  const rsn=$('rsn').value.trim(),k=ukey(rsn),not=track?'Tracking not started':'Not loaded';
   if(!k){say('err',`${not}: enter an RSN first`);return}
   if(!/^[a-z0-9 _-]{1,12}$/i.test(rsn)){say('err',`${not}: that isn't a valid RSN`,'Use up to 12 letters, numbers, spaces, hyphens or underscores. No request was sent.');return}
   activate(rsn);save();render();draw();players();
-  busy=update?'upd':'load';progress(`${update?'Updating':'Loading'} ${rsn}…`);netUI();
+  busy=track?'track':'load';progress(`${track?'Adding':'Loading'} ${rsn}…`);netUI();
   let res;
-  try{res=await locked(()=>runLoad(k,rsn,update))||
+  try{res=await locked(()=>runLoad(k,rsn,track))||
     {kind:'warn',title:`${not}: another tab is already loading`,detail:'No request was sent from this tab. Wait for the other tab to finish, then try again.'}}
   catch(err){
     const d=peek(k).d,has=d||Object.values(histOf(k)).some(x=>x&&x.length);
@@ -690,23 +717,22 @@ async function load(update){
 // These lines stay visible after the status message changes. They aren't live regions, so countdowns aren't read aloud.
 const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
 function netUI(){
-  const k=ukey(st.rsn),typed=ukey($('rsn').value)||k,d=k&&peek(k).d,w=blocked(typed||undefined),pts=Object.values(st.hist).some(x=>x&&x.length);
-  $('load').disabled=$('upd').disabled=$('res').disabled=!!busy;
+  const k=ukey(st.rsn),typed=ukey($('rsn').value)||k,d=k&&peek(k).d,w=blocked(),pts=Object.values(st.hist).some(x=>x&&x.length);
+  $('load').disabled=$('track').disabled=$('res').disabled=!!busy;
   $('f').setAttribute('aria-busy',String(!!busy));
-  setText('load',busy==='load'?'Loading…':'Load from WOM');
-  if(!busy&&w)$('upd').disabled=true;
-  $('upd').classList.toggle('cool',!busy&&!!w);
-  setText('upd',busy==='upd'?'Updating…':!busy&&w?`Update in ${countdown(w.ms)}`:'Update hiscores & load');
-  setText('wait',!busy&&w?`${w.why} Update available in ${countdown(w.ms)}. ${blocked()?'Load can still show recently saved data.':'You can still use Load from WOM.'}`:'');
+  setText('load',busy==='load'?'Getting KC…':'Get latest KC');
+  $('track').hidden=busy?busy!=='track':!(typed&&left(peek(typed).missing,LIM.missing));
+  setText('track',busy==='track'?'Adding…':'Start tracking');
+  setText('wait',!busy&&w?`${w.why} Available again in ${countdown(w.ms)}. You can still see saved data.`:'');
   let f='',h='';
   if(k&&!d){
     f=`${st.rsn}: ${pts||ALL.some(b=>+st.rows[b.id].kc>0)?"showing saved or hand-entered data. There's no record of when it was last checked with Wise Old Man.":'not loaded from Wise Old Man yet.'}`;
-    h=pts?'Showing saved history. Load from WOM to check it.':'History not loaded yet.';
+    h=pts?'Showing saved history. Click Get latest KC to check it.':'History not loaded yet.';
   }else if(d){
     const kc=kcFrom(d.raw);
     f=`${st.rsn}: last checked ${ago(d.at)} (${stamp(d.at)})`+(d.snap?` · hiscores snapshot ${ago(d.snap)} (${stamp(d.snap)})`:'')+
-      (peek(k).stale?" · the last update wasn't confirmed, so use Load from WOM to check":'')+
-      (ALL.some(b=>(+st.rows[b.id].kc||0)!==kc[b.id])?" · KC shown doesn't match the last Wise Old Man check (edited by hand or loaded in another tab). Use Load from WOM to replace it":'');
+      (peek(k).stale?" · the last update wasn't confirmed, so click Get latest KC to check":'')+
+      (ALL.some(b=>(+st.rows[b.id].kc||0)!==kc[b.id])?" · KC shown doesn't match the last Wise Old Man check (edited by hand or loaded in another tab). Click Get latest KC to replace it":'');
     const plan=BOSSES.map(b=>({b,...histPlan(k,b)})),of=s=>plan.filter(x=>x.state===s),
       bad=[['missing','not fully loaded'],['behind','behind current KC'],['check','needs a recheck']].filter(([s])=>of(s).length);
     h=bad.length?`History: ${bad.map(([s,t])=>`${t} for ${bossNames(of(s))}`).join('; ')}.`:'History matches the last Wise Old Man check.';
@@ -789,7 +815,7 @@ async function exportPng(){
 
 $('png').addEventListener('click',exportPng);
 $('f').addEventListener('submit',e=>{e.preventDefault();load(false)});
-$('upd').addEventListener('click',()=>load(true));
+$('track').addEventListener('click',()=>load(true));
 stash();players();render();netUI();
 }
 </script>

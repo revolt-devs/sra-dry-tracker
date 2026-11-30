@@ -15,8 +15,9 @@ A single-page tracker for the Old School RuneScape **Soulreaper axe** grind. Ent
 
 Visit the [hosted page](https://revolt-devs.github.io/sra-dry-tracker/), or download `index.html` and open it in a browser. There's no build step and no server.
 
-- **Load from WOM** reads the latest Wise Old Man snapshot plus KC history.
-- **Update hiscores & load** asks Wise Old Man to pull fresh hiscores first. Each player can be updated once every 15 minutes, with at least a minute between updates for any players. The button shows a countdown.
+- **Get latest KC** loads the player and their KC history from Wise Old Man. If Wise Old Man last updated them 15 or more minutes ago, it also asks for an update from the hiscores. If the update can't be made, the page keeps the data it loaded and says why.
+- **Start tracking** only appears if Wise Old Man isn't tracking the player. It asks Wise Old Man to add them, so check the spelling first.
+- The version and commit at the top of the page show what's live. The commit links to its changes on GitHub. A copy you download from the repository says "local copy" instead.
 - The status box says whether data was updated, loaded, only partly refreshed, shown from saved data or not loaded, and why. The line below it shows when the player was last checked and how old the hiscores snapshot is. A note under the chart shows whether history is complete.
 - Tick **Have** when a piece drops and set **at KC** to the KC it dropped at. This feeds the luck percentile.
 - Kills/hr defaults come from the OSRS Wiki money-making guides. Set your own for better time estimates.
@@ -24,9 +25,10 @@ Visit the [hosted page](https://revolt-devs.github.io/sra-dry-tracker/), or down
 
 ## Going easy on Wise Old Man
 
-The page only contacts Wise Old Man when you click Load or Update. It never polls or refreshes on its own.
+The page only contacts Wise Old Man when you click Get latest KC or Start tracking. It never polls or refreshes on its own.
 
-- Player details are reused for 10 minutes, and "player not found" results for 5.
+- Updates are only requested if Wise Old Man's data is at least 15 minutes old. The page also sends at most one update per player every 15 minutes, with at least a minute between updates for any players. Start tracking skips the age check but follows the same limits.
+- Player details are reused for up to 10 minutes, or until an update is due and allowed, and "player not found" results for 5.
 - KC history is fetched in full once. After that, the page only requests history for bosses whose KC went up, starting from the last saved point. If a boss's KC is lower or unranked, its full history is rechecked at most once every 6 hours. History is also fetched in full again if the saved copy doesn't match the page's records or the name moves to another account.
 - Requests go one at a time, at least 0.75 seconds apart, with at most 10 a minute. Tabs share these limits and, in browsers with Web Locks, only one tab can load at a time.
 - If Wise Old Man refuses an update because it already updated that player in the last minute (RuneLite can do this when you log out), the page loads that data instead. This doesn't pause requests, but the usual update cooldowns still apply.

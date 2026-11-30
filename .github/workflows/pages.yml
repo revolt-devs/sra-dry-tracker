@@ -1,0 +1,40 @@
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # A commit can't contain its own hash, so add it here. Stops if the placeholder isn't there exactly once.
+      - name: Add the commit link
+        run: |
+          mkdir _site
+          cp og-image.png _site/
+          find='commits/main">local copy</a>'
+          test "$(grep -cF "$find" index.html)" = 1
+          sed "s|$find|commit/$GITHUB_SHA\">commit ${GITHUB_SHA::7}</a>|" index.html > _site/index.html
+          grep -qF "commit/$GITHUB_SHA\">commit ${GITHUB_SHA::7}</a>" _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
