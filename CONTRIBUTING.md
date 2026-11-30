@@ -13,7 +13,7 @@ The app is one static file, `index.html`, with inline CSS and JavaScript. To wor
 - **Load results go to the player the load started with**, not whoever is on screen when they arrive.
 - **Every load must end with a clear result** in the status box. Countdowns stay outside that box so screen readers don't announce every tick.
 - **Only Start tracking may send an update without loading the player first.** WOM's update request can add new players, so a typo must not reach it from Get latest KC.
-- **Bump the version** (`v1.1` at the top of `index.html`) with each change users will notice. Don't type in a commit hash or change the `local copy` link. The deploy replaces it, and stops if it can't find it exactly once.
+- **Bump the version** (`v1.2` at the top of `index.html`) with each change users will notice. Don't type in a commit hash or change the `local copy` link. The deploy replaces it, and stops if it can't find it exactly once.
 - **Player keys** are normalized as lowercase with spaces, `_` and `-` collapsed together, matching how OSRS treats names.
 - **Drop rates** are hard-coded: Duke 1/720, Leviathan 1/768, Vardorvis 1/1,088, Whisperer 1/512, scythe 1/172.9 per team. If Jagex changes them, update `BOSSES`, the README and the tooltips together.
 - **Clean all saved or restored data** with `cleanUsers()` and `cleanHist()` before using it, and check a backup before changing saved data. Escape any text added with `innerHTML`.

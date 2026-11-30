@@ -129,7 +129,7 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-si
   <div class="top">
     <h1>Soulreaper axe dry tracker</h1>
     <!-- .github/workflows/pages.yml replaces this link's address and text with the published commit -->
-    <p class="ver">v1.1 · <a href="https://github.com/revolt-devs/sra-dry-tracker/commits/main">local copy</a></p>
+    <p class="ver">v1.2 · <a href="https://github.com/revolt-devs/sra-dry-tracker/commits/main">local copy</a></p>
   </div>
   <p class="sub">Pull boss KC from Wise Old Man, tick off pieces as they drop, and see how dry (or lucky) you are and how long is likely left.</p>
 
@@ -808,6 +808,8 @@ async function exportPng(){
     for(const e of ends){x.fillStyle=SC[e.i];x.fillRect(R+10,e.y-1.5,10,3);T(SHORT[e.i],R+26,e.y+5,`600 14px ${SAN}`,K.ink)}
   }
   T('Base drop rates (OSRS Wiki) · KC from Wise Old Man / OSRS hiscores',60,H-34,`400 13px ${SAN}`,K.mute);
+  // Canonical URL, not location: a downloaded copy should still point people to the hosted page.
+  T(document.querySelector('link[rel=canonical]').href.replace(/^https:\/\/|\/$/g,''),W-60,H-34,`600 20px ${SAN}`,K.gold,'right');
   c.toBlob(blob=>{if(!blob){status('PNG export failed in this browser.',true);return}
     download(blob,`soulreaper-${missing.length?'dry':'luck'}-${(st.rsn||'log').replace(/[^\w-]+/g,'_')}-${today()}.png`);
     status('PNG saved to your downloads.')},'image/png');
