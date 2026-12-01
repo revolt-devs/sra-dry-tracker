@@ -19,7 +19,7 @@ Visit the [hosted page](https://revolt-devs.github.io/sra-dry-tracker/), or down
 - **Start tracking** only appears if Wise Old Man isn't tracking the player. It asks Wise Old Man to add them, so check the spelling first.
 - The version and commit at the top of the page show what's live. The commit links to its changes on GitHub. A copy you download from the repository says "local copy" instead.
 - The status box says whether data was updated, loaded, only partly refreshed, shown from saved data or not loaded, and why. The line below it shows when the player was last checked and how old the hiscores snapshot is. A note under the chart shows whether history is complete.
-- Tick **Have** when a piece drops and set **at KC** to the KC it dropped at. This feeds the luck percentile.
+- Click a piece's tile at the top of the page, or tick **Have** in the table, when it drops. Click again to untick it. In the table, set **at KC** to the KC it dropped at. This feeds the luck percentile.
 - Kills/hr defaults come from the OSRS Wiki money-making guides. Set your own for better time estimates.
 - Data is saved per player in your browser's localStorage. Use **Back up data** / **Restore backup** to move it between browsers or devices.
 
